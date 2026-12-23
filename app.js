@@ -55,11 +55,11 @@ function save(d,m,patch){
 
 // Numele de probă au id-uri care încep cu "proba", ca să poată fi găsite și șterse din baza de date.
 const INT=/\s*\(intermediar[ăa]?\)/i;
-// O intermediară apare și la Vânzare, și la Bucătărie în schimbul 1. twin găsește cealaltă apariție.
+// O intermediară stă într-un singur loc, la Vânzare sau la Bucătărie, în schimbul 1. twin găsește a doua apariție
+// rămasă de la o versiune veche a paginii, ca să fie scoasă odată cu prima.
 const twin=(m,k,id)=>{const n=((data[m]||{})[k]||{})[id],o=k==="s1v"?"s1b":k==="s1b"?"s1v":"";if(!o||!n||!INT.test(n))return null;
   const t=names(m,o).find(e=>e[1]===n);return t?{k:o,id:t[0]}:null};
 const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]:{[t.id]:""}}:{})}};
-const both=(id,full)=>({s1v:{[id]:full},s1b:{[id]:full}});
 // Zilele de concediu de odihnă: fiecare fată are 22 pe an; luate vine din baza de date, adunat pe tot anul.
 const ZILE=22,left=n=>ZILE-(taken[key(n)]||0),zile=n=>n===1||n===-1?n+" zi":n+" zile";
 const daysOf=(m,id)=>Number(((data[m]||{}).zile||{})[id])||5;
@@ -91,7 +91,7 @@ const backOf=(m,id)=>{const b=((data[m]||{}).back||{})[id];return b&&cards[b.m]&
 async function endLeave(m,k,id,n){
   const b=backOf(m,id),d=date;
   if(!b)return openDlg({d,m,k,id,n,ret:true});
-  const nid=(id.startsWith("proba")?"proba":"")+uid(),add=b.i?both(nid,n+" (intermediară)"):{[b.k]:{[nid]:n}},del={[k]:{[id]:""},back:{[id]:""},zile:{[id]:""}};
+  const nid=(id.startsWith("proba")?"proba":"")+uid(),add={[b.k]:{[nid]:n+(b.i?" (intermediară)":"")}},del={[k]:{[id]:""},back:{[id]:""},zile:{[id]:""}};
   try{
     if(b.m===m)await save(d,m,{...add,...del});else{await save(d,b.m,add);await save(d,m,del)}
     status(n+" a ieșit din concediu și e din nou la magazinul "+b.m+", schimbul "+b.k[1]+".");
@@ -115,12 +115,12 @@ function daysInfo(){
 }
 const role=()=>document.querySelector("[name=role]:checked")?.value||"v";
 const setRole=v=>{document.querySelector("[name=role][value="+v+"]").checked=true};
-function places(){const p=$("dPlace").value,i=document.querySelector("[name=role][value=i]");
-  $("dRole").hidden=p==="co"||p==="cm";i.disabled=p==="1";$("dNo").hidden=p!=="1";if(p==="1"&&role()==="i")setRole("v");daysInfo()}
+function places(){const p=$("dPlace").value,is=document.querySelectorAll("[name=role][value^=i]");
+  $("dRole").hidden=p==="co"||p==="cm";is.forEach(i=>i.disabled=p==="1");if(p==="1"&&role()[0]==="i")setRole(role()==="ib"?"b":"v");daysInfo()}
 function dErr(t){$("dErr").textContent=t||"";$("dErr").hidden=!t}
 function openDlg(c,v){
   ctx=c;const edit=!!c.id;
-  v=v||{name:edit?c.n.replace(INT,""):"",shop:c.m,place:!edit?c.place:c.ret?"0":c.k==="co"||c.k==="cm"?c.k:c.k[1]==="1"?"0":"1",role:!edit?"v":INT.test(c.n)?"i":c.k.endsWith("b")?"b":"v"};
+  v=v||{name:edit?c.n.replace(INT,""):"",shop:c.m,place:!edit?c.place:c.ret?"0":c.k==="co"||c.k==="cm"?c.k:c.k[1]==="1"?"0":"1",role:!edit?"v":INT.test(c.n)?(c.k==="s1b"?"ib":"iv"):c.k.endsWith("b")?"b":"v"};
   $("dName").value=v.name;$("dShop").value=v.shop;$("dPlace").value=v.place;$("dDays").value=edit&&c.k==="co"?daysOf(c.m,c.id):5;setRole(v.role);places();dErr();
   $("dT").textContent=c.ret?"Unde revine "+c.n+"?":edit?"Mută sau modifică":"Adaugă fată la magazinul "+c.m;
   $("dMove").hidden=!edit;$("dOk").textContent=edit?"Salvează":"Adaugă";$("dOk").disabled=$("dDel").disabled=false;$("dDel").hidden=!(edit&&(c.k==="co"||c.k==="cm"));
@@ -135,11 +135,11 @@ $("dF").onsubmit=async e=>{
   if(!name)return dErr("Scrie un nume.");
   if(!canWrite||!db)return dErr(RO);
   if(c.id&&c.d===date&&ready&&!((data[c.m]||{})[c.k]||{})[c.id])return dErr("Altcineva a mutat sau a șters acest nume între timp.");
-  const m=Number($("dShop").value),p=$("dPlace").value,ro=role(),k=p==="co"||p==="cm"?p:(p==="0"?"s1":"s2")+(ro==="b"?"b":"v"),mid=ro==="i"&&k==="s1v",tw=c.id&&twin(c.m,c.k,c.id);
+  const m=Number($("dShop").value),p=$("dPlace").value,ro=role(),k=p==="co"||p==="cm"?p:(p==="0"?"s1":"s2")+(ro.endsWith("b")?"b":"v"),mid=ro[0]==="i"&&p==="0",tw=c.id&&twin(c.m,c.k,c.id);
   const full=name+(mid?" (intermediară)":"");
   const days=$("dDays").value;
-  if(c.id&&m===c.m&&full===c.n&&(mid?tw:k===c.k)&&(k!=="co"||Number(days)===daysOf(c.m,c.id)))return $("dlg").close();
-  const nid=(c.id&&c.id.startsWith("proba")&&name===c.n.replace(INT,"")?"proba":"")+uid(),patch=mid?both(nid,full):{[k]:{[nid]:full}};
+  if(c.id&&m===c.m&&full===c.n&&k===c.k&&!tw&&(k!=="co"||Number(days)===daysOf(c.m,c.id)))return $("dlg").close();
+  const nid=(c.id&&c.id.startsWith("proba")&&name===c.n.replace(INT,"")?"proba":"")+uid(),patch={[k]:{[nid]:full}};
   if(k==="co")patch.zile={[nid]:days};
   const wasAway=c.id&&(c.k==="co"||c.k==="cm");
   if(c.id&&(k==="co"||k==="cm")){const b=wasAway?backOf(c.m,c.id):{m:c.m,k:c.k,i:INT.test(c.n)};if(b)patch.back={[nid]:b}}
@@ -207,7 +207,7 @@ $("copy").onclick=async()=>{
       if(open(m)){WORK.forEach(([k])=>of(k).forEach(([id,x])=>put(m,k,id,x)));
         of("cm").forEach(([id,x])=>{put(m,"cm",id,x);if(v.back&&v.back[id])put(m,"back",id,v.back[id])})}
       of("co").forEach(([id,x])=>{const b=v.back&&v.back[id];
-        if(!b){if(open(m))lost++}else if(open(b.m)){if(b.i)["s1v","s1b"].forEach(k=>put(b.m,k,id,x+" (intermediară)"));else put(b.m,b.k,id,x)}});
+        if(!b){if(open(m))lost++}else if(open(b.m)){put(b.m,b.k,id,x+(b.i?" (intermediară)":""))}});
     }
     for(const m in all){await save(to,Number(m),all[m]);n++}
     status((n?"Am copiat programul pentru "+n+" magazine.":"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O fată aflată":lost+" fete aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));

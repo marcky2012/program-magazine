@@ -71,7 +71,8 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
   </div>
   <fieldset id="dRole"><legend>Program</legend>
     <label><input type="radio" name="role" value="v">Vânzător</label>
-    <label><input type="radio" name="role" value="i"><span>Intermediar (vânzare și bucătărie)<span id="dNo">, doar la schimbul 1</span></span></label>
+    <label><input type="radio" name="role" value="iv">Intermediară de vânzare (schimbul 1)</label>
+    <label><input type="radio" name="role" value="ib">Intermediară de bucătărie (schimbul 1)</label>
     <label><input type="radio" name="role" value="b">Bucătărie</label>
   </fieldset>
   <p id="dErr" role="alert" hidden></p>
@@ -126,6 +127,6 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
   window.programDb=key?db:null;window.programDownloads=downloads;
 }
 </script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
