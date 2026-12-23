@@ -18,10 +18,13 @@ const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația di
 let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false,taken={},admin=false,trim=[],others=[];
 
 function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
+// Creioanele deschid fișa de evaluare într-o filă nouă: magazinul la evaluare magazin, fata la evaluare personal.
+const FISA="https://fisa-magazin.vercel.app/#evaluare-";
+const pen=(what,label)=>{const a=el("a","ed","✎");a.href=FISA+what;a.target="_blank";a.rel="noopener noreferrer";a.title="Evaluare "+what;a.setAttribute("aria-label",label);return a};
 const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
 
 for(let m=1;m<=51;m++){
-  const c=el("article","shop"),title=el("h3");c.append(title);const lists={},add=el("button","add","+ Adaugă fată");
+  const c=el("article","shop"),title=el("h3"),head=el("div","head");head.append(title,pen("magazin","Evaluare magazinul "+m));c.append(head);const lists={},add=el("button","add","+ Adaugă fată");
   add.disabled=true;add.setAttribute("aria-label","Adaugă fată la magazinul "+m);add.onclick=()=>openDlg({d:date,m,place:"0"});c.append(add);
   [0,1,2].forEach(s=>{
     const box=el("div",s<2?"shift "+(s?"b":"a"):""),cols=el("div",s<2?"cols":"leave");
@@ -63,10 +66,9 @@ const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]
 // Zilele de concediu de odihnă: fiecare fată are 22 pe an; luate vine din baza de date, adunat pe tot anul.
 const ZILE=22,left=n=>ZILE-(taken[key(n)]||0),zile=n=>n===1||n===-1?n+" zi":n+" zile";
 const daysOf=(m,id)=>Number(((data[m]||{}).zile||{})[id])||5;
-// Numele deschide fereastra fetei (post, mutare, concediu); creionul deschide fișa într-o filă nouă.
-const FISA="https://fisa-magazin.vercel.app/";
-$("list").previousElementSibling.textContent="Apasă pe un nume ca să vezi postul, să muți sau să modifici. Apasă pe ✎ ca să deschizi fișa, iar pe × ca să scoți.";
-document.head.append(el("style",null,".ed{display:grid;place-items:center;min-height:28px;color:inherit;text-decoration:none;border-radius:8px}.ed:hover{background:var(--line)}.ed:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.shop li{display:grid;grid-template-columns:1fr 32px;gap:0;align-items:center}.shop li .nm{grid-row:1/3}.shop li button:not(.nm){min-height:28px;padding:0}.shop li .nm{padding:2px 0}"));
+// Numele deschide fereastra fetei (post, mutare, concediu).
+$("list").previousElementSibling.textContent="Apasă pe un nume ca să vezi postul, să muți sau să modifici. Apasă pe ✎ ca să evaluezi magazinul sau fata, iar pe × ca să scoți.";
+document.head.append(el("style",null,".ed{display:grid;place-items:center;min-height:28px;color:inherit;text-decoration:none;border-radius:8px}.ed:hover{background:var(--line)}.ed:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.shop .head h3{margin:0}.head .ed{width:44px;min-height:36px;font-size:18px;border:1px solid var(--line)}.shop li{display:grid;grid-template-columns:1fr 32px;gap:0;align-items:center}.shop li .nm{grid-row:1/3}.shop li button:not(.nm){min-height:28px;padding:0}.shop li .nm{padding:2px 0}"));
 function render(){
   const count={};
   for(let m=1;m<=51;m++)SLOTS.forEach(([k])=>names(m,k).forEach(([id,n])=>{if(k==="s1b"&&twin(m,k,id))return;const x=key(n);count[x]=(count[x]||0)+1}));
@@ -76,9 +78,8 @@ function render(){
     SLOTS.forEach(([k])=>{
       const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
       cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
-        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),ed=el("a","ed","✎"),z=left(n);
+        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),ed=pen("personal","Evaluare personal: "+n),z=left(n);
         b.append(el("small",z>0?"":"gata",(k==="co"?"acum "+zile(daysOf(m,id))+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
-        ed.href=FISA;ed.target="_blank";ed.rel="noopener noreferrer";ed.title="Deschide fișa";ed.setAttribute("aria-label","Deschide fișa: "+n);
         b.disabled=!ready||!canWrite;b.title="Vezi sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,ed,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
         const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
         x.onclick=()=>away?endLeave(m,k,id,n):save(date,m,without(m,k,id)).catch(()=>{});return li;
