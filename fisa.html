@@ -7,6 +7,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffd821">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Program">
 <style>
 :root{--g:#50535a;--y:#ffd821;--mut:#77726c;--line:#e8e5e0;--l2:#d8d5d0;--soft:#fcfbfa;--bg:#f5f3f0;--red:#b91c1c;--amb:#b45309;--grn:#166534}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--g);font:14px/1.4 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
@@ -50,7 +54,7 @@ blockquote{margin:0 0 12px;padding-left:12px;border-left:2px solid var(--y);font
 <noscript>Pornește JavaScript ca să folosești fișa.</noscript>
 <script>
 // Adresa se schimbă la fiecare deschidere, ca să se încarce mereu ultima versiune.
-{const s=document.createElement("script");s.src="fisa.js?v="+Date.now();document.body.append(s)}
+for(const f of ["fisa.js","aplicatie.js"]){const s=document.createElement("script");s.async=false;s.src=f+"?v="+Date.now();document.body.append(s)}
 </script>
 </body>
 </html>

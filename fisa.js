@@ -86,6 +86,7 @@ const optiune=(i,t,s,onclick)=>h("button.opt",{onclick},h("i",null,ico(i)),h("sp
 const meniu=()=>h("div.center",null,h("div.card",null,logo(),h("h1",null,"Fișă Magazin"),h("p",null,"Alegeți una din opțiunile de mai jos"),
   optiune("shop","Evaluare Magazin","Curățenie, produse, comportament",()=>go(optiuni,"magazin")),optiune("om","Evaluare Personal","Evaluare individuală angajat",()=>go(optiuni,"personal"))));
 function optiuni(tip){
+  window.filaActiva?.(tip);
   const mg=tip==="magazin",m=Number(Q.get("m")),despre=Q.get("e")!==tip?"":mg?m&&"Magazinul "+m:Q.get("n");
   return h("div.center",null,h("div.card",null,h("button.nav",{onclick:()=>go(meniu)},"← Meniu"),h("h1",null,TIP[tip].t),h("p",null,(despre?despre+" · ":"")+"Ce doriți să faceți?"),
     optiune("plus","Evaluare nouă","Completează o fișă de "+tip,()=>go(formular,tip)),
@@ -95,6 +96,10 @@ function optiuni(tip){
 
 // ---- Formulare ----
 const ciorna={};let folosit=false;
+// O fișă începută și nesalvată se păstrează dacă treci la program și revii la același magazin sau la aceeași fată.
+const locCiorna="fisa-ciorna:"+[Q.get("e"),Q.get("m"),Q.get("n")].join("|");
+try{Object.assign(ciorna,JSON.parse(sessionStorage.getItem(locCiorna)))}catch(e){}
+addEventListener("pagehide",()=>{try{const l=Object.fromEntries(Object.entries(ciorna).filter(([,f])=>f.atinsa));if(Object.keys(l).length)sessionStorage.setItem(locCiorna,JSON.stringify(l));else sessionStorage.removeItem(locCiorna)}catch(e){}});
 // Fișa nouă pornește cu magazinul și fata de la creionul apăsat, o singură dată.
 function goala(tip){
   const d=new Date(),f={data:iso(d),ora:pad(d.getHours())+":"+pad(d.getMinutes()),m:""},eu=Q.get("e")===tip&&!folosit;
@@ -103,13 +108,13 @@ function goala(tip){
   return {...f,nume:eu&&Q.get("n")||"",functie:eu&&{v:"Vanzatoare",b:"Patisera"}[Q.get("f")]||"",evaluare_generala:"",descriere:"",atentionare:"ok"};
 }
 function alege(lista,f,camp,nume,gata){
-  const b=lista.map(([v,t,c])=>h("button",{type:"button",css:c?{"--c":c,"--t":"#fff"}:{},onclick:()=>{f[camp]=v;arata();gata?.()}},t));
+  const b=lista.map(([v,t,c])=>h("button",{type:"button",css:c?{"--c":c,"--t":"#fff"}:{},onclick:()=>{f[camp]=v;f.atinsa=true;arata();gata?.()}},t));
   const arata=()=>b.forEach((x,i)=>x.setAttribute("aria-pressed",f[camp]===lista[i][0]));arata();
   return h("div.ch",{role:"group","aria-label":nume},b);
 }
 const camp=(t,x)=>h("label.f",null,h("span",null,t),x);
 const grup=(t,x)=>h("div.f",null,h("span",null,t),x);
-const scrie=(f,c,p)=>h(p?.rows?"textarea":"input",{value:f[c]??"",maxLength:p?.rows?1500:80,...p,oninput:e=>{f[c]=e.target.value}});
+const scrie=(f,c,p)=>h(p?.rows?"textarea":"input",{value:f[c]??"",maxLength:p?.rows?1500:80,...p,oninput:e=>{f[c]=e.target.value;f.atinsa=true}});
 function sectiune(t,corp,f,u){
   const s=h("section.sec"),cul=()=>u&&s.style.setProperty("--s",urg(f[u])[2]);cul();
   s.append(h("div.urg",null,h("h2",null,t),u&&alege(URG,f,u,"Urgență "+t,cul)),h("div.body",null,corp));return s;
@@ -118,7 +123,7 @@ async function formular(tip){
   if(!MAG.length)await fise(null);
   const mg=tip==="magazin",f=ciorna[tip]=ciorna[tip]||goala(tip),inapoi=()=>go(optiuni,tip);
   if(!MAG.includes(Number(f.m)))f.m="";
-  const sel=h("select",{required:true,onchange:e=>{f.m=e.target.value}},h("option",{value:""},"— alege magazinul —"),MAG.map(m=>h("option",{value:m},numeMag(m))));sel.value=f.m;
+  const sel=h("select",{required:true,onchange:e=>{f.m=e.target.value;f.atinsa=true}},h("option",{value:""},"— alege magazinul —"),MAG.map(m=>h("option",{value:m},numeMag(m))));sel.value=f.m;
   const cand=h("div.two",null,camp("Data",scrie(f,"data",{type:"date",required:true,min:"2020-01-01",max:"2099-12-31"})),camp("Ora",scrie(f,"ora",{type:"time",required:true})));
   const err=h("div.err",{role:"alert",hidden:true}),gata=h("button.big",{type:"submit"},"Finalizează evaluarea");
   const intreb=([c,t,r])=>r==="text"?camp(t,scrie(f,c,{rows:2,placeholder:"Detalii..."})):r==="nume"?camp(t,scrie(f,c,{placeholder:"Nume complet..."})):r===DANU?h("div.yn",null,h("span",null,t),alege(r,f,c,t)):grup(t,alege(r,f,c,t));
@@ -136,7 +141,7 @@ async function formular(tip){
     if(!mg&&!f.evaluare_generala)return spune("Alege nota generală.");
     if(mg&&scor(f)==null)return spune("Răspunde la cel puțin o întrebare.");
     spune("");gata.disabled=true;gata.textContent="Se înregistrează…";
-    const {m,nume,...date}=f,ev={...date,m:Number(m),nume:(nume||"").trim(),sapt:saptamana(f.data)};
+    const {m,nume,atinsa,...date}=f,ev={...date,m:Number(m),nume:(nume||"").trim(),sapt:saptamana(f.data)};
     try{const r=await rpc("program_evalueaza",{t:tip,mag:ev.m,fata:ev.nume,s:ev.sapt,f:date});delete ciorna[tip];if(Q.get("e")===tip)folosit=true;go(salvat,tip,ev,r.inlocuit)}
     catch(x){spune(x.message);gata.disabled=false;gata.textContent="Finalizează evaluarea"}
   }},corp,err,gata);

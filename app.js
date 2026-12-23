@@ -15,9 +15,12 @@ const monday=s=>shift(s,-((new Date(s+"T12:00").getDay()+6)%7));
 const ro=s=>s.split("-").reverse().join("."),week=s=>ro(s)+" – "+ro(shift(s,6));
 const tab=uid(),cards={},chains={};
 const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația din linkul întreg pe care l-ai primit.";
-let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false,taken={},admin=false,trim=[],others=[];
+// La întoarcerea din fișă programul se deschide unde a rămas: aceeași săptămână, același responsabil, același loc în pagină.
+let loc=null;try{const x=JSON.parse(sessionStorage.getItem("program-loc"));if(x&&Date.now()-x.t<18e5)loc=x}catch(e){}
+addEventListener("pagehide",()=>{try{sessionStorage.setItem("program-loc",JSON.stringify({d:date,s:seg,y:scrollY,t:Date.now()}))}catch(e){}});
+let db=null,dl=null,date=loc?.d||monday(iso(new Date())),seg=loc?.s??-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false,taken={},admin=false,trim=[],others=[];
 
-function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
+function status(t,err){if(t===RO)window.cereLink?.();$("status").textContent=t;$("status").className=err?"err":""}
 // Creioanele deschid fișa de evaluare într-o filă nouă, cu magazinul și fata deja completate.
 const pen=(what,label,m,extra)=>{const a=el("a","ed","✎"),k=new URLSearchParams(location.hash.slice(1)).get("k");a.href="fisa.html#"+new URLSearchParams({...(k?{k}:{}),e:what,m,...extra});a.target="_blank";a.rel="noopener noreferrer";a.title="Evaluare "+what;a.setAttribute("aria-label",label);return a};
 const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
@@ -226,7 +229,7 @@ function load(){
     data={};s.docs.forEach(d=>data[Number(d.id.slice(1))]=d.data());
     if(!s.metadata.fromCache){ready=true;clearTimeout(timer);
       status(canWrite?"● Conectat. Modificările se salvează și apar la toți în câteva secunde.":RO,!canWrite)}
-    render();
+    render();if(loc&&ready){scrollTo(0,loc.y);loc=null}
   },e=>{clearTimeout(timer);status(e.code==="link_gresit"?RO:"Conexiunea la date s-a oprit. Reîncarcă pagina.",true)});
 }
 

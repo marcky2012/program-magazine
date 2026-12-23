@@ -2,10 +2,14 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Program personal magazine</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Program">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--ink:#17191e;--mut:#646b78;--line:#dde0e6;--acc:#1f5fd0;--s1:#fff6df;--s2:#e9efff;--bad:#b3261e;--chip:#fff;--co:#fff3a6;--coL:#f2c200;--cm:#ffd9d6;--cmL:#d92d20}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111317;--card:#1a1d23;--ink:#eceef2;--mut:#9aa2b1;--line:#2e333d;--acc:#7aa7ff;--s1:#2b2618;--s2:#1c2438;--bad:#ff8a80;--chip:#111317;--co:#4a4000;--coL:#ffd60a;--cm:#541c19;--cmL:#ff5a4f}}
@@ -129,7 +133,7 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
 </script>
 <script>
 // Adresa se schimbă la fiecare deschidere, ca să se încarce mereu ultima versiune.
-{const s=document.createElement("script");s.src="app.js?v="+Date.now();document.body.append(s)}
+for(const f of ["app.js","aplicatie.js"]){const s=document.createElement("script");s.async=false;s.src=f+"?v="+Date.now();document.body.append(s)}
 </script>
 </body>
 </html>
