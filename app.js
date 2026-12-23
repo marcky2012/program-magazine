@@ -1,0 +1,237 @@
+// Segmentele {n: nume, m: magazine} și localitățile vin din baza de date, ca să nu apară în codul public.
+let SEG=[],LOC={};
+const SLOTS=[["s1v",0,"Vânzare"],["s1b",0,"Bucătărie"],["s2v",1,"Vânzare"],["s2b",1,"Bucătărie"],["co",2,"Concediu de odihnă"],["cm",2,"Concediu medical"]];
+const WORK=SLOTS.filter(x=>x[1]<2);
+const key=n=>n.replace(/\s*\([^)]*\)/g,"").trim().toLocaleLowerCase("ro");
+const SHIFT=["Schimbul 1 · 05:30–13:30","Schimbul 2 · 13:30–21:30"];
+const shopName=m=>"Magazinul "+m+(LOC[m]?" "+LOC[m]:"");
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const shift=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const monday=s=>shift(s,-((new Date(s+"T12:00").getDay()+6)%7));
+const ro=s=>s.split("-").reverse().join("."),week=s=>ro(s)+" – "+ro(shift(s,6));
+const tab=uid(),cards={},chains={};
+const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația din linkul întreg pe care l-ai primit.";
+let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false;
+
+function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
+const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
+
+for(let m=1;m<=51;m++){
+  const c=el("article","shop"),title=el("h3");c.append(title);const lists={},add=el("button","add","+ Adaugă fată");
+  add.disabled=true;add.setAttribute("aria-label","Adaugă fată la magazinul "+m);add.onclick=()=>openDlg({d:date,m,place:"0"});c.append(add);
+  [0,1,2].forEach(s=>{
+    const box=el("div",s<2?"shift "+(s?"b":"a"):""),cols=el("div",s<2?"cols":"leave");
+    if(s<2)box.append(el("b",null,SHIFT[s]));box.append(cols);
+    SLOTS.filter(x=>x[1]===s).forEach(([k,,label])=>{
+      const col=el("div",s<2?"":k),ul=el("ul");col.append(el("div","lbl",label),ul);cols.append(col);lists[k]=ul;
+    });
+    c.append(box);
+  });
+  cards[m]={el:c,title,lists,add,seg:-1};
+}
+
+const ref=(d,m)=>db.doc("saptamani/"+d+"/magazine/m"+pad(m));
+async function write(d,m,patch){
+  const r=ref(d,m);
+  try{await r.update(patch)}
+  catch(e){
+    if(e.code!=="invalid_argument"&&e.code!=="unavailable"&&e.code!=="resource_exhausted")throw e;
+    await new Promise(ok=>setTimeout(ok,600));
+    const s=await r.get();
+    if(!s.exists){const l=await r.acquire({holder:tab,ttlMs:1500,data:{m}});if(!l.acquired)await new Promise(ok=>setTimeout(ok,1700))}
+    await r.update(patch);
+  }
+}
+function save(d,m,patch){
+  const k=d+m;
+  const p=(chains[k]||Promise.resolve()).then(()=>write(d,m,patch));
+  chains[k]=p.catch(()=>{});
+  return p.catch(e=>{if(e&&e.code==="link_gresit"){canWrite=false;status(RO,true);render()}else status("Modificarea de la magazinul "+m+" nu s-a salvat. Verifică internetul și încearcă din nou.",true);throw e});
+}
+
+// Numele de probă au id-uri care încep cu "proba", ca să poată fi găsite și șterse din baza de date.
+const INT=/\s*\(intermediar[ăa]?\)/i;
+// O intermediară apare și la Vânzare, și la Bucătărie în schimbul 1. twin găsește cealaltă apariție.
+const twin=(m,k,id)=>{const n=((data[m]||{})[k]||{})[id],o=k==="s1v"?"s1b":k==="s1b"?"s1v":"";if(!o||!n||!INT.test(n))return null;
+  const t=names(m,o).find(e=>e[1]===n);return t?{k:o,id:t[0]}:null};
+const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]:{[t.id]:""}}:{})}};
+const both=(id,full)=>({s1v:{[id]:full},s1b:{[id]:full}});
+function render(){
+  const count={};
+  for(let m=1;m<=51;m++)SLOTS.forEach(([k])=>names(m,k).forEach(([id,n])=>{if(k==="s1b"&&twin(m,k,id))return;const x=key(n);count[x]=(count[x]||0)+1}));
+  let filled=0;
+  for(let m=1;m<=51;m++){
+    let any=false;
+    SLOTS.forEach(([k])=>{
+      const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
+      cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
+        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n);
+        b.disabled=!ready||!canWrite;b.title="Mută sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
+        const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
+        x.onclick=()=>away?endLeave(m,k,id,n):save(date,m,without(m,k,id)).catch(()=>{});return li;
+      }));
+    });
+    cards[m].add.disabled=!ready||!canWrite;
+    if(any)filled++;
+  }
+  $("sum").textContent=ready?filled+" din 51 magazine completate":"";
+  $("copy").disabled=!ready||!canWrite||busy;$("pdf").disabled=!ready||making;
+  filter();
+}
+// "back" ține minte de unde a plecat fiecare fată în concediu: {id:{m,k,i}} (magazin, rubrică, intermediară).
+const backOf=(m,id)=>{const b=((data[m]||{}).back||{})[id];return b&&cards[b.m]&&WORK.some(x=>x[0]===b.k)?b:null};
+async function endLeave(m,k,id,n){
+  const b=backOf(m,id),d=date;
+  if(!b)return openDlg({d,m,k,id,n,ret:true});
+  const nid=(id.startsWith("proba")?"proba":"")+uid(),add=b.i?both(nid,n+" (intermediară)"):{[b.k]:{[nid]:n}},del={[k]:{[id]:""},back:{[id]:""}};
+  try{
+    if(b.m===m)await save(d,m,{...add,...del});else{await save(d,b.m,add);await save(d,m,del)}
+    status(n+" a ieșit din concediu și e din nou la magazinul "+b.m+", schimbul "+b.k[1]+".");
+  }catch(e){}
+}
+// Fereastra de adăugare și mutare. ctx fără id = nume nou.
+let ctx=null;
+const role=()=>document.querySelector("[name=role]:checked")?.value||"v";
+const setRole=v=>{document.querySelector("[name=role][value="+v+"]").checked=true};
+function places(){const p=$("dPlace").value,i=document.querySelector("[name=role][value=i]");
+  $("dRole").hidden=p==="co"||p==="cm";i.disabled=p==="1";$("dNo").hidden=p!=="1";if(p==="1"&&role()==="i")setRole("v")}
+function dErr(t){$("dErr").textContent=t||"";$("dErr").hidden=!t}
+function openDlg(c,v){
+  ctx=c;const edit=!!c.id;
+  v=v||{name:edit?c.n.replace(INT,""):"",shop:c.m,place:!edit?c.place:c.ret?"0":c.k==="co"||c.k==="cm"?c.k:c.k[1]==="1"?"0":"1",role:!edit?"v":INT.test(c.n)?"i":c.k.endsWith("b")?"b":"v"};
+  $("dName").value=v.name;$("dShop").value=v.shop;$("dPlace").value=v.place;setRole(v.role);places();dErr();
+  $("dT").textContent=c.ret?"Unde revine "+c.n+"?":edit?"Mută sau modifică":"Adaugă fată la magazinul "+c.m;
+  $("dMove").hidden=!edit;$("dOk").textContent=edit?"Salvează":"Adaugă";$("dOk").disabled=$("dDel").disabled=false;$("dDel").hidden=!(edit&&(c.k==="co"||c.k==="cm"));
+  if(!$("dlg").open)$("dlg").showModal();(edit?$("dShop"):$("dName")).focus();
+}
+$("dPlace").onchange=places;$("dX").onclick=()=>$("dlg").close();$("dlg").onclose=()=>{ctx=null};
+$("dDel").onclick=async()=>{const c=ctx;if(!c)return;$("dDel").disabled=$("dOk").disabled=true;
+  try{await save(c.d,c.m,{[c.k]:{[c.id]:""},back:{[c.id]:""}});if(ctx===c)$("dlg").close()}
+  catch(e){$("dDel").disabled=$("dOk").disabled=false;dErr(canWrite?"Nu s-a șters. Încearcă din nou.":RO)}};
+$("dF").onsubmit=async e=>{
+  e.preventDefault();const c=ctx,name=$("dName").value.replace(INT,"").trim();if(!c||$("dOk").disabled)return;
+  if(!name)return dErr("Scrie un nume.");
+  if(!canWrite||!db)return dErr(RO);
+  if(c.id&&c.d===date&&ready&&!((data[c.m]||{})[c.k]||{})[c.id])return dErr("Altcineva a mutat sau a șters acest nume între timp.");
+  const m=Number($("dShop").value),p=$("dPlace").value,ro=role(),k=p==="co"||p==="cm"?p:(p==="0"?"s1":"s2")+(ro==="b"?"b":"v"),mid=ro==="i"&&k==="s1v",tw=c.id&&twin(c.m,c.k,c.id);
+  const full=name+(mid?" (intermediară)":"");
+  if(c.id&&m===c.m&&full===c.n&&(mid?tw:k===c.k))return $("dlg").close();
+  const nid=(c.id&&c.id.startsWith("proba")&&name===c.n.replace(INT,"")?"proba":"")+uid(),patch=mid?both(nid,full):{[k]:{[nid]:full}};
+  const wasAway=c.id&&(c.k==="co"||c.k==="cm");
+  if(c.id&&(k==="co"||k==="cm")){const b=wasAway?backOf(c.m,c.id):{m:c.m,k:c.k,i:INT.test(c.n)};if(b)patch.back={[nid]:b}}
+  const gone={...(c.id?without(c.m,c.k,c.id):{}),...(wasAway?{back:{[c.id]:""}}:{})};
+  $("dOk").disabled=true;dErr();
+  try{
+    if(c.id&&m===c.m)for(const f in gone)patch[f]={...patch[f],...gone[f]};
+    await save(c.d,m,patch);
+  }catch(x){$("dOk").disabled=false;return dErr(canWrite?"Nu s-a salvat. Verifică internetul și încearcă din nou.":RO)}
+  if(ctx===c)$("dlg").close();
+  if(c.id&&m!==c.m){
+    try{await save(c.d,c.m,gone);status("Am mutat-o pe "+name+" de la magazinul "+c.m+" la magazinul "+m+".")}
+    catch(x){status(name+" a fost adăugată la magazinul "+m+", dar a rămas și la magazinul "+c.m+". Șterge-o de acolo cu ×.",true)}
+  }
+};
+function filter(){
+  const q=$("search").value.trim().toLocaleLowerCase("ro"),vis=SEG.map(()=>0);
+  for(let m=1;m<=51;m++){
+    const c=cards[m];
+    const hit=!q||(/^\d+$/.test(q)?String(m)===q:(LOC[m]||"").toLocaleLowerCase("ro").includes(q)||SLOTS.some(([k])=>names(m,k).some(([,n])=>n.toLocaleLowerCase("ro").includes(q))));
+    const show=hit&&(seg<0||c.seg===seg);c.el.hidden=!show;if(show&&c.seg>=0)vis[c.seg]++;
+  }
+  vis.forEach((n,i)=>$("sec"+i).hidden=!n);
+}
+
+function load(){
+  $("date").value=date;$("wk").textContent="Săptămâna "+week(date);data={};ready=false;if(unsub)unsub();clearTimeout(timer);render();
+  if(!db)return;
+  status("Se încarcă programul…");
+  timer=setTimeout(()=>status("Datele nu pot fi încărcate încă. Verifică internetul.",true),10000);
+  unsub=db.collection("saptamani/"+date+"/magazine").onSnapshot(s=>{
+    data={};s.docs.forEach(d=>data[Number(d.id.slice(1))]=d.data());
+    if(!s.metadata.fromCache){ready=true;clearTimeout(timer);
+      status(canWrite?"● Conectat. Modificările se salvează și apar la toți în câteva secunde.":RO,!canWrite)}
+    render();
+  },e=>{clearTimeout(timer);status(e.code==="link_gresit"?RO:"Conexiunea la date s-a oprit. Reîncarcă pagina.",true)});
+}
+
+function segButtons(){
+  $("segs").replaceChildren(...["Toate",...SEG.map(s=>s.n)].map((t,i)=>{
+    const b=el("button","seg",t);b.setAttribute("aria-pressed",i===seg+1);
+    b.onclick=()=>{seg=i-1;[...$("segs").children].forEach((x,j)=>x.setAttribute("aria-pressed",j===i));disarm();filter()};return b;
+  }));
+}
+$("search").oninput=filter;
+const go=d=>{if(d){date=monday(d);disarm();load()}};
+$("date").onchange=e=>go(e.target.value);$("prev").onclick=()=>go(shift(date,-7));
+$("next").onclick=()=>go(shift(date,7));$("today").onclick=()=>go(iso(new Date()));
+
+let making=false,armed=false;
+function disarm(){armed=false;$("copy").textContent="Copiază săptămâna precedentă"}
+$("copy").onclick=async()=>{
+  if(!armed){disarm();armed=true;$("copy").textContent="Confirmă: copiază în magazinele goale ("+(seg<0?"toate":SEG[seg].n)+")";return}
+  disarm();busy=true;render();const to=date,only=seg;
+  try{
+    const s=await db.collection("saptamani/"+shift(to,-7)+"/magazine").get();
+    const now=await db.collection("saptamani/"+to+"/magazine").get();
+    const has=(d,l=SLOTS)=>d&&l.some(([k])=>Object.values(d[k]||{}).some(Boolean));
+    const cur={};now.docs.forEach(d=>cur[d.id]=d.data());
+    let n=0;
+    for(const d of s.docs){
+      const m=Number(d.id.slice(1)),v=d.data();
+      if(!cards[m]||(only>=0&&cards[m].seg!==only)||!has(v)||has(cur[d.id],WORK))continue;
+      const patch={};SLOTS.forEach(([k])=>{patch[k]={};Object.entries(v[k]||{}).forEach(([id,name])=>{if(name)patch[k][id]=name})});
+      patch.back={};["co","cm"].forEach(k=>Object.keys(patch[k]).forEach(id=>{if(v.back&&v.back[id])patch.back[id]=v.back[id]}));
+      await save(to,m,patch);n++;
+    }
+    status(n?"Am copiat programul pentru "+n+" magazine.":"Nu era nimic de copiat din săptămâna precedentă.");
+  }catch(e){status("Copierea nu s-a încheiat. Încearcă din nou.",true)}
+  busy=false;render();
+};
+
+// Raportul PDF: câte un tabel pentru fiecare segment, pe pagină A4 culcată.
+const CDN="https://cdn.jsdelivr.net/npm/pdfmake@0.2.20/build/";
+const script=u=>new Promise((ok,no)=>{const e=el("script");e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(new Error("script"))};document.head.append(e)});
+async function pdfLib(){if(!window.pdfMake)await script(CDN+"pdfmake.min.js");if(!window.pdfMake.vfs)await script(CDN+"vfs_fonts.js")}
+function report(d,only){
+  const FILL={s1v:"#fff6df",s1b:"#fff6df",s2v:"#e9efff",s2b:"#e9efff",co:"#fff3a6",cm:"#ffd9d6"};
+  const h=(text,k,x)=>({text,bold:true,alignment:"center",fillColor:k?FILL[k]:"#eceef2",...x});
+  const content=[];
+  SEG.forEach(({n:who,m:shops},i)=>{
+    if(only>=0&&only!==i)return;
+    const body=[[h("Magazin",0,{rowSpan:2,margin:[0,8,0,0]}),h(SHIFT[0],"s1v",{colSpan:2}),{},h(SHIFT[1],"s2v",{colSpan:2}),{},h("Concediu de odihnă","co",{rowSpan:2,margin:[0,8,0,0]}),h("Concediu medical","cm",{rowSpan:2,margin:[0,8,0,0]})],
+      [{},...WORK.map(([k,,l])=>h(l,k)),{},{}]];
+    for(const m of shops)body.push([{text:m+(LOC[m]?"\n"+LOC[m]:""),bold:true,alignment:"center",fontSize:11},...SLOTS.map(([k])=>({text:names(m,k).map(e=>e[1]).join("\n")||"–",fillColor:k==="co"||k==="cm"?FILL[k]:null}))]);
+    content.push({text:"Raport personal pe magazine",fontSize:17,bold:true,...(content.length?{pageBreak:"before"}:{})},
+      {text:"Săptămâna "+week(d)+"  ·  Segment "+who+", magazinele "+shopList(shops),fontSize:11,margin:[0,2,0,8]},
+      {table:{headerRows:2,dontBreakRows:true,widths:[46,"*","*","*","*","*","*"],body},layout:{hLineWidth:()=>.5,vLineWidth:()=>.5,hLineColor:()=>"#9aa2b1",vLineColor:()=>"#9aa2b1",paddingTop:()=>2.5,paddingBottom:()=>2.5}});
+  });
+  return {info:{title:"Raport personal pe magazine"},pageSize:"A4",pageOrientation:"landscape",pageMargins:[28,26,28,30],defaultStyle:{fontSize:9},content,
+    footer:(p,n)=>({text:"Pagina "+p+" din "+n,alignment:"center",fontSize:8,color:"#646b78",margin:[0,8,0,0]})};
+}
+$("pdf").onclick=async()=>{
+  if(making)return;making=true;$("pdf").disabled=true;const def=report(date,seg),name="Raport personal pe magazine "+date+(seg<0?"":" "+SEG[seg].n)+".pdf";
+  status("Se pregătește raportul PDF…");
+  try{
+    await pdfLib();
+    const blob=await new Promise((ok,no)=>{try{window.pdfMake.createPdf(def).getBlob(ok)}catch(e){no(e)}});
+    try{await dl.save({filename:name,data:blob});status("Raportul PDF este gata. Îl găsești în descărcări.")}
+    catch(e){status("Raportul nu a fost descărcat. Apasă din nou pe buton dacă îl vrei.")}
+  }catch(e){status("Raportul PDF nu s-a putut face. Verifică internetul și încearcă din nou.",true)}
+  making=false;$("pdf").disabled=!ready;
+};
+
+window.programOffline=()=>status("Fără conexiune. Modificările celorlalți nu se văd până revine internetul.",true);
+const shopList=a=>{const out=[];for(let i=0;i<a.length;i++){let j=i;while(a[j+1]===a[j]+1)j++;out.push(j-i>1?a[i]+"–"+a[j]:a.slice(i,j+1).join(", "));i=j}return out.join(", ")};
+let segKey="";
+window.programSegmente=o=>{const j=JSON.stringify(o);if(j===segKey)return;segKey=j;SEG=o.lista;LOC=o.loc||{};if(seg>=SEG.length)seg=-1;
+  $("list").replaceChildren(...SEG.map((s,i)=>{const sec=el("section"),g=el("div","grid");sec.id="sec"+i;sec.append(el("h2",null,s.n+" · magazinele "+shopList(s.m)),g);
+    s.m.forEach(m=>{cards[m].seg=i;cards[m].title.textContent=shopName(m);g.append(cards[m].el)});return sec}));
+  $("dShop").replaceChildren(...Object.keys(cards).map(m=>{const x=el("option",null,shopName(m)+" · "+(SEG[cards[m].seg]?.n||""));x.value=m;return x}));
+  segButtons()};
+$("date").value=date;$("wk").textContent="Săptămâna "+week(date);
+db=window.programDb;dl=window.programDownloads;$("pdf").hidden=false;
+if(db)load();else status(RO,true);
