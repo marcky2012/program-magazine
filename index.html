@@ -24,7 +24,7 @@ h1{font-size:22px;margin:0 0 4px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-
 .seg[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
 #status{color:var(--mut);font-size:13px}#status.err{color:var(--bad);font-weight:600}#search{flex:1 1 200px}
 </style>
-<h1>Program personal · 51 magazine</h1>
+<h1>Program personal</h1>
 <div id="status" role="status">Se conectează…</div>
 <h2 id="wk" style="margin:12px 0 0"></h2>
 <div class="bar">
@@ -127,6 +127,9 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
   window.programDb=key?db:null;window.programDownloads=downloads;
 }
 </script>
-<script src="app.js?v=4"></script>
+<script>
+// Adresa se schimbă la fiecare deschidere, ca să se încarce mereu ultima versiune.
+{const s=document.createElement("script");s.src="app.js?v="+Date.now();document.body.append(s)}
+</script>
 </body>
 </html>
