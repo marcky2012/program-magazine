@@ -265,6 +265,17 @@ function segButtons(){
   stats(who?who.m:every).forEach(([t,v])=>{const d=el("div");d.append(el("dt",null,t),el("dd",null,ready?v:"…"));dl.append(d)});
   box.replaceChildren(ava(who),h,dl);
 }
+// Pe telefon fiecare magazin are o bandă colorată cu numele mare, care rămâne sus cât derulezi prin el.
+document.head.append(el("style",null,`@media (max-width:640px){
+#list{margin-top:16px}#list .grid{gap:22px}#list .shop{border:2px solid var(--c);border-radius:14px;box-shadow:0 3px 10px rgb(0 0 0/.14)}
+.shop .head{position:sticky;top:0;z-index:2;margin:-12px -12px 10px;padding:10px 12px;background:var(--c);color:#fff;border-radius:11px 11px 0 0}
+.shop .head h3{font-size:22px;font-weight:800;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.head .ed{flex:none;min-height:44px;font-size:20px;border:0;background:#fff;color:var(--c)}.head .ed:hover{background:#fff}
+#list>section:only-child>h2{display:none}#list h2{font-size:18px;margin-top:26px}
+#copy,#pdf{flex:1 1 140px;font-size:13px;min-height:44px}#prev,#next,#today{min-height:44px}#date{flex:1;min-height:44px}#today{flex:1 1 100%}
+#profil{padding:10px 12px;gap:8px 12px}#profil .ava{width:42px;height:42px;font-size:16px}#profil h2{font-size:17px}#profil>div{flex:1;min-width:0}
+#profil dl{flex:1 1 100%;gap:4px 14px}#profil dl div{flex-direction:row-reverse;gap:4px;align-items:baseline}#profil dd{font-size:15px}
+}`));
 addEventListener("hashchange",()=>location.reload());
 $("search").oninput=filter;
 const go=d=>{if(d){date=monday(d);disarm();load()}};
@@ -334,7 +345,7 @@ const shopList=a=>{const out=[];for(let i=0;i<a.length;i++){let j=i;while(a[j+1]
 let segKey="";
 window.programConcedii=o=>{taken={};for(const n in o){const x=key(n);taken[x]=(taken[x]||0)+Number(o[n])}};
 window.programSegmente=({trim:t=[],...o})=>{trim=t;const j=JSON.stringify(o);if(j===segKey)return;segKey=j;SEG=o.lista;admin=!!o.admin;others=o.alti||[];for(const m in cards)cards[m].seg=-1;LOC=o.loc||{};if(seg>=SEG.length)seg=-1;
-  $("list").replaceChildren(...SEG.map((s,i)=>{const sec=el("section"),g=el("div","grid");sec.id="sec"+i;sec.append(el("h2",null,s.n+" · magazinele "+shopList(s.m)),g);
+  $("list").replaceChildren(...SEG.map((s,i)=>{const sec=el("section"),g=el("div","grid");sec.id="sec"+i;sec.style.setProperty("--c",COL[s.c]||GREY);sec.append(el("h2",null,s.n+" · magazinele "+shopList(s.m)),g);
     s.m.forEach(m=>{cards[m].seg=i;cards[m].title.textContent=shopName(m);g.append(cards[m].el)});return sec}));
   $("dShop").replaceChildren(...Object.keys(cards).filter(m=>cards[m].seg>=0).map(m=>{const x=el("option",null,shopName(m)+" · "+(SEG[cards[m].seg]?.n||""));x.value=m;return x}));
   const send=el("optgroup");send.id="dSend";send.label="Trimite la alt responsabil";send.append(...others.map(x=>{const o=el("option",null,x.n);o.value="r:"+x.p;return o}));$("dShop").append(send);
