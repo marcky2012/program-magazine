@@ -107,7 +107,7 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
         const poll=async()=>{
           try{const o=await rpc("program_citeste",{s:week(p),r:rev});if(stop)return;
             // O citire mai veche nu are voie să acopere una mai nouă.
-            if(o.mag&&o.rev>rev){rev=o.rev;if(o.segm)window.programSegmente?.(o.segm);next({docs:docs(o.mag),metadata:{fromCache:false}})}else if(lost)next({docs:last,metadata:{fromCache:false}});
+            if(o.mag&&o.rev>rev){rev=o.rev;if(o.co)window.programConcedii?.(o.co);if(o.segm)window.programSegmente?.(o.segm);next({docs:docs(o.mag),metadata:{fromCache:false}})}else if(lost)next({docs:last,metadata:{fromCache:false}});
             lost=false;
           }catch(e){if(stop)return;if(e.code==="link_gresit"){off();error(e);return}
             if(!lost){lost=true;window.programOffline?.()}}
@@ -126,6 +126,6 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
   window.programDb=key?db:null;window.programDownloads=downloads;
 }
 </script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ const monday=s=>shift(s,-((new Date(s+"T12:00").getDay()+6)%7));
 const ro=s=>s.split("-").reverse().join("."),week=s=>ro(s)+" – "+ro(shift(s,6));
 const tab=uid(),cards={},chains={};
 const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația din linkul întreg pe care l-ai primit.";
-let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false;
+let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false,taken={};
 
 function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
 const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
@@ -60,6 +60,9 @@ const twin=(m,k,id)=>{const n=((data[m]||{})[k]||{})[id],o=k==="s1v"?"s1b":k==="
   const t=names(m,o).find(e=>e[1]===n);return t?{k:o,id:t[0]}:null};
 const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]:{[t.id]:""}}:{})}};
 const both=(id,full)=>({s1v:{[id]:full},s1b:{[id]:full}});
+// Zilele de concediu de odihnă: fiecare fată are 22 pe an; luate vine din baza de date, adunat pe tot anul.
+const ZILE=22,left=n=>ZILE-(taken[key(n)]||0),zile=n=>n===1||n===-1?n+" zi":n+" zile";
+const daysOf=(m,id)=>Number(((data[m]||{}).zile||{})[id])||5;
 function render(){
   const count={};
   for(let m=1;m<=51;m++)SLOTS.forEach(([k])=>names(m,k).forEach(([id,n])=>{if(k==="s1b"&&twin(m,k,id))return;const x=key(n);count[x]=(count[x]||0)+1}));
@@ -69,7 +72,8 @@ function render(){
     SLOTS.forEach(([k])=>{
       const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
       cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
-        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n);
+        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),z=left(n);
+        b.append(el("small",z>0?"":"gata",(k==="co"?"acum "+zile(daysOf(m,id))+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
         b.disabled=!ready||!canWrite;b.title="Mută sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
         const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
         x.onclick=()=>away?endLeave(m,k,id,n):save(date,m,without(m,k,id)).catch(()=>{});return li;
@@ -87,7 +91,7 @@ const backOf=(m,id)=>{const b=((data[m]||{}).back||{})[id];return b&&cards[b.m]&
 async function endLeave(m,k,id,n){
   const b=backOf(m,id),d=date;
   if(!b)return openDlg({d,m,k,id,n,ret:true});
-  const nid=(id.startsWith("proba")?"proba":"")+uid(),add=b.i?both(nid,n+" (intermediară)"):{[b.k]:{[nid]:n}},del={[k]:{[id]:""},back:{[id]:""}};
+  const nid=(id.startsWith("proba")?"proba":"")+uid(),add=b.i?both(nid,n+" (intermediară)"):{[b.k]:{[nid]:n}},del={[k]:{[id]:""},back:{[id]:""},zile:{[id]:""}};
   try{
     if(b.m===m)await save(d,m,{...add,...del});else{await save(d,b.m,add);await save(d,m,del)}
     status(n+" a ieșit din concediu și e din nou la magazinul "+b.m+", schimbul "+b.k[1]+".");
@@ -95,22 +99,36 @@ async function endLeave(m,k,id,n){
 }
 // Fereastra de adăugare și mutare. ctx fără id = nume nou.
 let ctx=null;
+{
+  const f=el("div"),l=el("label","f","Zile de concediu în această săptămână"),x=el("select"),t=el("p");
+  f.id="dCo";x.id="dDays";t.id="dLeft";for(let i=1;i<=7;i++){const o=el("option",null,zile(i));o.value=i;x.append(o)}
+  l.append(x);f.append(l,t);$("dRole").before(f);x.onchange=daysInfo;$("dName").oninput=daysInfo;
+  document.head.append(el("style",null,".nm small{display:block;font-size:12px;color:var(--mut)}.nm small.gata{color:var(--bad);font-weight:600}#dLeft{margin:-4px 0 12px;font-size:14px}"));
+}
+// Câte zile îi rămân după ce se salvează fereastra, fără să numere de două ori concediul modificat.
+function daysInfo(){
+  const on=$("dPlace").value==="co",n=$("dName").value.trim();$("dCo").hidden=!on;if(!on)return;
+  if(!n){$("dLeft").textContent="Fiecare fată are "+ZILE+" de zile pe an.";return}
+  const c=ctx,own=c&&c.id&&c.k==="co"&&key(c.n)===key(n)?daysOf(c.m,c.id):0,z=left(n)+own-Number($("dDays").value);
+  $("dLeft").textContent=z<0?"Atenție: depășește cele "+ZILE+" de zile cu "+zile(-z)+".":"După acest concediu îi rămân "+zile(z)+" din "+ZILE+".";
+  $("dLeft").style.color=z<0?"var(--bad)":"";
+}
 const role=()=>document.querySelector("[name=role]:checked")?.value||"v";
 const setRole=v=>{document.querySelector("[name=role][value="+v+"]").checked=true};
 function places(){const p=$("dPlace").value,i=document.querySelector("[name=role][value=i]");
-  $("dRole").hidden=p==="co"||p==="cm";i.disabled=p==="1";$("dNo").hidden=p!=="1";if(p==="1"&&role()==="i")setRole("v")}
+  $("dRole").hidden=p==="co"||p==="cm";i.disabled=p==="1";$("dNo").hidden=p!=="1";if(p==="1"&&role()==="i")setRole("v");daysInfo()}
 function dErr(t){$("dErr").textContent=t||"";$("dErr").hidden=!t}
 function openDlg(c,v){
   ctx=c;const edit=!!c.id;
   v=v||{name:edit?c.n.replace(INT,""):"",shop:c.m,place:!edit?c.place:c.ret?"0":c.k==="co"||c.k==="cm"?c.k:c.k[1]==="1"?"0":"1",role:!edit?"v":INT.test(c.n)?"i":c.k.endsWith("b")?"b":"v"};
-  $("dName").value=v.name;$("dShop").value=v.shop;$("dPlace").value=v.place;setRole(v.role);places();dErr();
+  $("dName").value=v.name;$("dShop").value=v.shop;$("dPlace").value=v.place;$("dDays").value=edit&&c.k==="co"?daysOf(c.m,c.id):5;setRole(v.role);places();dErr();
   $("dT").textContent=c.ret?"Unde revine "+c.n+"?":edit?"Mută sau modifică":"Adaugă fată la magazinul "+c.m;
   $("dMove").hidden=!edit;$("dOk").textContent=edit?"Salvează":"Adaugă";$("dOk").disabled=$("dDel").disabled=false;$("dDel").hidden=!(edit&&(c.k==="co"||c.k==="cm"));
   if(!$("dlg").open)$("dlg").showModal();(edit?$("dShop"):$("dName")).focus();
 }
 $("dPlace").onchange=places;$("dX").onclick=()=>$("dlg").close();$("dlg").onclose=()=>{ctx=null};
 $("dDel").onclick=async()=>{const c=ctx;if(!c)return;$("dDel").disabled=$("dOk").disabled=true;
-  try{await save(c.d,c.m,{[c.k]:{[c.id]:""},back:{[c.id]:""}});if(ctx===c)$("dlg").close()}
+  try{await save(c.d,c.m,{[c.k]:{[c.id]:""},back:{[c.id]:""},zile:{[c.id]:""}});if(ctx===c)$("dlg").close()}
   catch(e){$("dDel").disabled=$("dOk").disabled=false;dErr(canWrite?"Nu s-a șters. Încearcă din nou.":RO)}};
 $("dF").onsubmit=async e=>{
   e.preventDefault();const c=ctx,name=$("dName").value.replace(INT,"").trim();if(!c||$("dOk").disabled)return;
@@ -119,11 +137,13 @@ $("dF").onsubmit=async e=>{
   if(c.id&&c.d===date&&ready&&!((data[c.m]||{})[c.k]||{})[c.id])return dErr("Altcineva a mutat sau a șters acest nume între timp.");
   const m=Number($("dShop").value),p=$("dPlace").value,ro=role(),k=p==="co"||p==="cm"?p:(p==="0"?"s1":"s2")+(ro==="b"?"b":"v"),mid=ro==="i"&&k==="s1v",tw=c.id&&twin(c.m,c.k,c.id);
   const full=name+(mid?" (intermediară)":"");
-  if(c.id&&m===c.m&&full===c.n&&(mid?tw:k===c.k))return $("dlg").close();
+  const days=$("dDays").value;
+  if(c.id&&m===c.m&&full===c.n&&(mid?tw:k===c.k)&&(k!=="co"||Number(days)===daysOf(c.m,c.id)))return $("dlg").close();
   const nid=(c.id&&c.id.startsWith("proba")&&name===c.n.replace(INT,"")?"proba":"")+uid(),patch=mid?both(nid,full):{[k]:{[nid]:full}};
+  if(k==="co")patch.zile={[nid]:days};
   const wasAway=c.id&&(c.k==="co"||c.k==="cm");
   if(c.id&&(k==="co"||k==="cm")){const b=wasAway?backOf(c.m,c.id):{m:c.m,k:c.k,i:INT.test(c.n)};if(b)patch.back={[nid]:b}}
-  const gone={...(c.id?without(c.m,c.k,c.id):{}),...(wasAway?{back:{[c.id]:""}}:{})};
+  const gone={...(c.id?without(c.m,c.k,c.id):{}),...(wasAway?{back:{[c.id]:""},zile:{[c.id]:""}}:{})};
   $("dOk").disabled=true;dErr();
   try{
     if(c.id&&m===c.m)for(const f in gone)patch[f]={...patch[f],...gone[f]};
@@ -179,15 +199,18 @@ $("copy").onclick=async()=>{
     const now=await db.collection("saptamani/"+to+"/magazine").get();
     const has=(d,l=SLOTS)=>d&&l.some(([k])=>Object.values(d[k]||{}).some(Boolean));
     const cur={};now.docs.forEach(d=>cur[d.id]=d.data());
-    let n=0;
+    // Concediul de odihnă nu se copiază, ca să nu scadă zile din nou: fata revine în schimbul ei.
+    const all={},open=m=>cards[m]&&(only<0||cards[m].seg===only)&&!has(cur["m"+pad(m)],WORK),put=(m,k,id,v)=>{((all[m]=all[m]||{})[k]=all[m][k]||{})[id]=v};
+    let n=0,lost=0;
     for(const d of s.docs){
-      const m=Number(d.id.slice(1)),v=d.data();
-      if(!cards[m]||(only>=0&&cards[m].seg!==only)||!has(v)||has(cur[d.id],WORK))continue;
-      const patch={};SLOTS.forEach(([k])=>{patch[k]={};Object.entries(v[k]||{}).forEach(([id,name])=>{if(name)patch[k][id]=name})});
-      patch.back={};["co","cm"].forEach(k=>Object.keys(patch[k]).forEach(id=>{if(v.back&&v.back[id])patch.back[id]=v.back[id]}));
-      await save(to,m,patch);n++;
+      const m=Number(d.id.slice(1)),v=d.data(),of=k=>Object.entries(v[k]||{}).filter(e=>e[1]);
+      if(open(m)){WORK.forEach(([k])=>of(k).forEach(([id,x])=>put(m,k,id,x)));
+        of("cm").forEach(([id,x])=>{put(m,"cm",id,x);if(v.back&&v.back[id])put(m,"back",id,v.back[id])})}
+      of("co").forEach(([id,x])=>{const b=v.back&&v.back[id];
+        if(!b){if(open(m))lost++}else if(open(b.m)){if(b.i)["s1v","s1b"].forEach(k=>put(b.m,k,id,x+" (intermediară)"));else put(b.m,b.k,id,x)}});
     }
-    status(n?"Am copiat programul pentru "+n+" magazine.":"Nu era nimic de copiat din săptămâna precedentă.");
+    for(const m in all){await save(to,Number(m),all[m]);n++}
+    status((n?"Am copiat programul pentru "+n+" magazine.":"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O fată aflată":lost+" fete aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));
   }catch(e){status("Copierea nu s-a încheiat. Încearcă din nou.",true)}
   busy=false;render();
 };
@@ -204,7 +227,7 @@ function report(d,only){
     if(only>=0&&only!==i)return;
     const body=[[h("Magazin",0,{rowSpan:2,margin:[0,8,0,0]}),h(SHIFT[0],"s1v",{colSpan:2}),{},h(SHIFT[1],"s2v",{colSpan:2}),{},h("Concediu de odihnă","co",{rowSpan:2,margin:[0,8,0,0]}),h("Concediu medical","cm",{rowSpan:2,margin:[0,8,0,0]})],
       [{},...WORK.map(([k,,l])=>h(l,k)),{},{}]];
-    for(const m of shops)body.push([{text:m+(LOC[m]?"\n"+LOC[m]:""),bold:true,alignment:"center",fontSize:11},...SLOTS.map(([k])=>({text:names(m,k).map(e=>e[1]).join("\n")||"–",fillColor:k==="co"||k==="cm"?FILL[k]:null}))]);
+    for(const m of shops)body.push([{text:m+(LOC[m]?"\n"+LOC[m]:""),bold:true,alignment:"center",fontSize:11},...SLOTS.map(([k])=>({text:names(m,k).map(([id,x])=>k==="co"?x+" ("+zile(daysOf(m,id))+", rămân "+left(x)+")":x).join("\n")||"–",fillColor:k==="co"||k==="cm"?FILL[k]:null}))]);
     content.push({text:"Raport personal pe magazine",fontSize:17,bold:true,...(content.length?{pageBreak:"before"}:{})},
       {text:"Săptămâna "+week(d)+"  ·  Segment "+who+", magazinele "+shopList(shops),fontSize:11,margin:[0,2,0,8]},
       {table:{headerRows:2,dontBreakRows:true,widths:[46,"*","*","*","*","*","*"],body},layout:{hLineWidth:()=>.5,vLineWidth:()=>.5,hLineColor:()=>"#9aa2b1",vLineColor:()=>"#9aa2b1",paddingTop:()=>2.5,paddingBottom:()=>2.5}});
@@ -227,6 +250,7 @@ $("pdf").onclick=async()=>{
 window.programOffline=()=>status("Fără conexiune. Modificările celorlalți nu se văd până revine internetul.",true);
 const shopList=a=>{const out=[];for(let i=0;i<a.length;i++){let j=i;while(a[j+1]===a[j]+1)j++;out.push(j-i>1?a[i]+"–"+a[j]:a.slice(i,j+1).join(", "));i=j}return out.join(", ")};
 let segKey="";
+window.programConcedii=o=>{taken={};for(const n in o){const x=key(n);taken[x]=(taken[x]||0)+Number(o[n])}};
 window.programSegmente=o=>{const j=JSON.stringify(o);if(j===segKey)return;segKey=j;SEG=o.lista;LOC=o.loc||{};if(seg>=SEG.length)seg=-1;
   $("list").replaceChildren(...SEG.map((s,i)=>{const sec=el("section"),g=el("div","grid");sec.id="sec"+i;sec.append(el("h2",null,s.n+" · magazinele "+shopList(s.m)),g);
     s.m.forEach(m=>{cards[m].seg=i;cards[m].title.textContent=shopName(m);g.append(cards[m].el)});return sec}));
