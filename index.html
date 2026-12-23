@@ -92,7 +92,7 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
     catch(e){throw fail("unavailable","fără conexiune")}
     const out=await res.json().catch(()=>null);
     if(res.ok)return out;
-    throw out?.message==="link_gresit"||out?.message==="date_gresite"?fail(out.message,out.message):fail("unavailable","server "+res.status);
+    throw /^[a-z_]+$/.test(out?.message||"")?fail(out.message,out.message):fail("unavailable","server "+res.status);
   }
   const week=p=>p.split("/")[1],docs=mag=>Object.entries(mag).map(([m,d])=>({id:"m"+m.padStart(2,"0"),data:()=>d}));
   const pokes=new Set();
@@ -124,7 +124,7 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
     })
   };
   const downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
-  window.programDb=key?db:null;window.programDownloads=downloads;
+  window.programDb=key?db:null;window.programRpc=async(fn,body)=>{await rpc(fn,body);await Promise.all([...pokes].map(f=>f()))};window.programDownloads=downloads;
 }
 </script>
 <script>
