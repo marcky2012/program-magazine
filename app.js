@@ -18,13 +18,12 @@ const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația di
 let db=null,dl=null,date=monday(iso(new Date())),seg=-1,data={},ready=false,canWrite=true,unsub=null,timer=null,busy=false,taken={},admin=false,trim=[],others=[];
 
 function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
-// Creioanele deschid fișa de evaluare într-o filă nouă: magazinul la evaluare magazin, fata la evaluare personal.
-const FISA="https://fisa-magazin.vercel.app/#evaluare-";
-const pen=(what,label)=>{const a=el("a","ed","✎");a.href=FISA+what;a.target="_blank";a.rel="noopener noreferrer";a.title="Evaluare "+what;a.setAttribute("aria-label",label);return a};
+// Creioanele deschid fișa de evaluare într-o filă nouă, cu magazinul și fata deja completate.
+const pen=(what,label,m,extra)=>{const a=el("a","ed","✎"),k=new URLSearchParams(location.hash.slice(1)).get("k");a.href="fisa.html#"+new URLSearchParams({...(k?{k}:{}),e:what,m,...extra});a.target="_blank";a.rel="noopener noreferrer";a.title="Evaluare "+what;a.setAttribute("aria-label",label);return a};
 const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
 
 for(let m=1;m<=51;m++){
-  const c=el("article","shop"),title=el("h3"),head=el("div","head");head.append(title,pen("magazin","Evaluare magazinul "+m));c.append(head);const lists={},add=el("button","add","+ Adaugă fată");
+  const c=el("article","shop"),title=el("h3"),head=el("div","head");head.append(title,pen("magazin","Evaluare magazinul "+m,m));c.append(head);const lists={},add=el("button","add","+ Adaugă fată");
   add.disabled=true;add.setAttribute("aria-label","Adaugă fată la magazinul "+m);add.onclick=()=>openDlg({d:date,m,place:"0"});c.append(add);
   [0,1,2].forEach(s=>{
     const box=el("div",s<2?"shift "+(s?"b":"a"):""),cols=el("div",s<2?"cols":"leave");
@@ -60,6 +59,8 @@ function save(d,m,patch){
 const INT=/\s*\(intermediar[ăa]?\)/i;
 // O intermediară stă într-un singur loc, la Vânzare sau la Bucătărie, în schimbul 1. twin găsește a doua apariție
 // rămasă de la o versiune veche a paginii, ca să fie scoasă odată cu prima.
+// Postul din schimb, sau cel dinaintea concediului: v = vânzare, b = bucătărie.
+const post=(m,k,id)=>(k==="co"||k==="cm"?backOf(m,id)?.k||"":k).slice(-1);
 const twin=(m,k,id)=>{const n=((data[m]||{})[k]||{})[id],o=k==="s1v"?"s1b":k==="s1b"?"s1v":"";if(!o||!n||!INT.test(n))return null;
   const t=names(m,o).find(e=>e[1]===n);return t?{k:o,id:t[0]}:null};
 const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]:{[t.id]:""}}:{})}};
@@ -78,7 +79,7 @@ function render(){
     SLOTS.forEach(([k])=>{
       const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
       cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
-        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),ed=pen("personal","Evaluare personal: "+n),z=left(n);
+        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),ed=pen("personal","Evaluare personal: "+n,m,{n:n.replace(INT,"").trim(),f:post(m,k,id)}),z=left(n);
         b.append(el("small",z>0?"":"gata",(k==="co"?"acum "+zile(daysOf(m,id))+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
         b.disabled=!ready||!canWrite;b.title="Vezi sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,ed,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
         const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
