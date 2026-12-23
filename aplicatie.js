@@ -41,7 +41,7 @@
   if(!cheie)cereLink();
 
   // Butonul apare în browser, pe Mac și pe iPhone. Pe iPhone Apple nu permite descărcarea, deci se folosește Partajare.
-  if(!inFisa&&!inApp&&cheie&&iphone){
+  if(!inFisa&&!inApp&&cheie&&(iphone||/Mac/.test(navigator.platform))){
     const li=(...x)=>nod("li",{},...x),t=x=>nod("b",{},x),b=nod("a",{id:"instal",href:iphone?"#":"https://github.com/marcky2012/program-magazine/releases/download/mac/Program-magazine.dmg",textContent:iphone?"Pune aplicația pe iPhone":"Descarcă aplicația pentru Mac"});
     const pasi=iphone?[
       li("Deschide linkul tău în ",t("Safari"),", nu din WhatsApp sau alt program."),
