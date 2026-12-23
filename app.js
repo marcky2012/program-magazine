@@ -63,6 +63,10 @@ const without=(m,k,id)=>{const t=twin(m,k,id);return {[k]:{[id]:""},...(t?{[t.k]
 // Zilele de concediu de odihnă: fiecare fată are 22 pe an; luate vine din baza de date, adunat pe tot anul.
 const ZILE=22,left=n=>ZILE-(taken[key(n)]||0),zile=n=>n===1||n===-1?n+" zi":n+" zile";
 const daysOf=(m,id)=>Number(((data[m]||{}).zile||{})[id])||5;
+// Numele deschide fișa într-o filă nouă; mutarea și modificarea se fac din creion.
+const FISA="https://fisa-magazin.vercel.app/";
+$("list").previousElementSibling.textContent="Apasă pe un nume ca să deschizi fișa. Apasă pe ✎ ca să muți sau să modifici, iar pe × ca să scoți.";
+document.head.append(el("style",null,"li a.nm{color:inherit;text-decoration:none}li a.nm:hover{text-decoration:underline}li a.nm:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.shop li{display:grid;grid-template-columns:1fr 32px;gap:0;align-items:center}.shop li .nm{grid-row:1/3}.shop li button{min-height:28px;padding:0}"));
 function render(){
   const count={};
   for(let m=1;m<=51;m++)SLOTS.forEach(([k])=>names(m,k).forEach(([id,n])=>{if(k==="s1b"&&twin(m,k,id))return;const x=key(n);count[x]=(count[x]||0)+1}));
@@ -72,9 +76,10 @@ function render(){
     SLOTS.forEach(([k])=>{
       const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
       cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
-        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),z=left(n);
+        const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("a","nm",n),ed=el("button","ed","✎"),z=left(n);
         b.append(el("small",z>0?"":"gata",(k==="co"?"acum "+zile(daysOf(m,id))+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
-        b.disabled=!ready||!canWrite;b.title="Mută sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
+        b.href=FISA;b.target="_blank";b.rel="noopener noreferrer";b.title="Deschide fișa";
+        ed.disabled=!ready||!canWrite;ed.title="Mută sau modifică";ed.setAttribute("aria-label","Mută sau modifică: "+n);ed.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,ed,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
         const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
         x.onclick=()=>away?endLeave(m,k,id,n):save(date,m,without(m,k,id)).catch(()=>{});return li;
       }));
