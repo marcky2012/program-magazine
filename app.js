@@ -154,7 +154,7 @@ function openDlg(c,v){
   sending();calOpen(c);
   if(!$("dlg").open)$("dlg").showModal();(edit||c.tr?$("dShop"):$("dName")).focus();
 }
-$("dPlace").onchange=places;$("dX").onclick=()=>$("dlg").close();$("dlg").onclose=()=>{ctx=null;cal=null};
+$("dPlace").onchange=places;$("dX").onclick=()=>$("dlg").close();$("dlg").onclose=()=>{if(!$("dlg").open){ctx=null;cal=null}};
 $("dDel").onclick=async()=>{const c=ctx;if(!c)return;$("dDel").disabled=$("dOk").disabled=true;
   try{await save(c.d,c.m,{[c.k]:{[c.id]:""},back:{[c.id]:""},zile:{[c.id]:""},per:{[c.id]:""}});if(ctx===c)$("dlg").close()}
   catch(e){$("dDel").disabled=$("dOk").disabled=false;dErr(canWrite?"Nu s-a șters. Încearcă din nou.":RO)}};
