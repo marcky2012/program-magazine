@@ -42,7 +42,10 @@ body.intrare{display:grid;min-height:100vh;min-height:100dvh;place-items:center}
     const inp=nod("input",{id:"cod",type:"text",placeholder:"XXXX-XXXX",required:true,autocomplete:"off",autocapitalize:"characters",spellcheck:false}),err=nod("p",{hidden:true}),ok=nod("button",{type:"submit",textContent:"Intră"});err.setAttribute("role","alert");
     const f=nod("form",{id:"intrare"},nod("img",{src:"logo.png",alt:"Panemar"}),nod("h1",{},"Program personal"),nod("label",{htmlFor:"cod"},"Scrie codul tău"),inp,err,ok);f.noValidate=true;
     const rau=t=>{err.textContent=t;err.hidden=false;ok.disabled=false;ok.textContent="Intră";inp.focus()};
-    inp.oninput=()=>{err.hidden=true};
+    // Liniuța se pune singură după 4 semne; la ștergere nu este pusă la loc.
+    inp.oninput=e=>{err.hidden=true;const cur=x=>x.toUpperCase().replace(/[^A-Z0-9]/g,""),sterge=/^delete/.test(e.inputType||""),lin=n=>n>4||(n===4&&!sterge)?1:0;
+      const v=cur(inp.value).slice(0,8),n=Math.min(cur(inp.value.slice(0,inp.selectionStart)).length,v.length);
+      inp.value=v.slice(0,4)+(lin(v.length)?"-":"")+v.slice(4);const p=n+lin(n);inp.setSelectionRange(p,p)};
     f.onsubmit=async e=>{e.preventDefault();const k=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
       if(k.length!==8)return rau("Codul are 8 litere și cifre. Verifică-l și încearcă din nou.");
       ok.disabled=true;ok.textContent="Se verifică…";
