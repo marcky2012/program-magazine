@@ -382,7 +382,7 @@ $("next").onclick=()=>go(shift(date,7));$("today").onclick=()=>go(iso(new Date()
 let making=false,armed=false;
 function disarm(){armed=false;$("copy").textContent="Copiază săptămâna precedentă"}
 $("copy").onclick=async()=>{
-  if(!armed){disarm();armed=true;$("copy").textContent="Confirmă: copiază în magazinele goale ("+(seg<0?"toate":SEG[seg].n)+")";return}
+  if(!armed){disarm();armed=true;$("copy").textContent="Confirmă: copiază și inversează schimburile în magazinele goale ("+(seg<0?"toate":SEG[seg].n)+")";return}
   disarm();busy=true;render();const to=date,only=seg;
   try{
     const s=await db.collection("saptamani/"+shift(to,-7)+"/magazine").get();
@@ -390,17 +390,24 @@ $("copy").onclick=async()=>{
     const has=(d,l=SLOTS)=>d&&l.some(([k])=>Object.values(d[k]||{}).some(Boolean));
     const cur={};now.docs.forEach(d=>cur[d.id]=d.data());
     // Concediul de odihnă nu se copiază, ca să nu scadă zile din nou: fata revine în schimbul ei.
-    const all={},open=m=>cards[m]&&cards[m].seg>=0&&(only<0||cards[m].seg===only)&&!has(cur["m"+pad(m)],WORK),plecate=new Set(Object.values(cur).flatMap(d=>["co","cm"].flatMap(k=>Object.values(d[k]||{}).filter(Boolean).map(key)))),put=(m,k,id,v)=>{if(k!=="back"&&plecate.has(key(v)))return;((all[m]=all[m]||{})[k]=all[m][k]||{})[id]=v};
-    let n=0,lost=0;
+    const all={},open=m=>cards[m]&&cards[m].seg>=0&&(only<0||cards[m].seg===only)&&!has(cur["m"+pad(m)],WORK),put=(m,k,id,v)=>{((all[m]=all[m]||{})[k]=all[m][k]||{})[id]=v};
+    // Fetele care sunt deja trecute la concediu în săptămâna nouă: nume → locul lor.
+    const plecate={};for(const x in cur)for(const k of ["co","cm"])for(const [id,n] of Object.entries(cur[x][k]||{}))if(n)plecate[key(n)]={m:Number(x.slice(1)),id};
+    let n=0,lost=0,inv=0;const echipa={},medical=[],pune=(m,k,id,x)=>(echipa[m]=echipa[m]||[]).push([k,id,x]);
     for(const d of s.docs){
       const m=Number(d.id.slice(1)),v=d.data(),of=k=>Object.entries(v[k]||{}).filter(e=>e[1]);
-      if(open(m)){WORK.forEach(([k])=>of(k).forEach(([id,x])=>put(m,k,id,x)));
-        of("cm").forEach(([id,x])=>{if(plecate.has(key(x)))return;put(m,"cm",id,x);if(v.back&&v.back[id])put(m,"back",id,v.back[id])})}
+      if(open(m)){WORK.forEach(([k])=>of(k).forEach(([id,x])=>pune(m,k,id,x)));
+        of("cm").forEach(([id,x])=>{if(!plecate[key(x)])medical.push([m,id,x,v.back&&v.back[id]])})}
       of("co").forEach(([id,x])=>{const b=v.back&&v.back[id];
-        if(!b){if(open(m))lost++}else if(open(b.m)){put(b.m,b.k,id,x+(b.i?" (intermediară)":""))}});
+        if(!b){if(open(m))lost++}else if(open(b.m)){pune(b.m,b.k,id,x+(b.i?" (intermediară)":""))}});
     }
-    for(const m in all){await save(to,Number(m),all[m]);n++}
-    status((n?"Am copiat programul pentru "+n+" magazine.":"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O fată aflată":lost+" fete aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));
+    // Schimburile se inversează numai la magazinele cu fete în ambele. Intermediara rămâne în schimbul 1 și nu se numără.
+    const invers={},alt=(m,k,i)=>invers[m]&&!i?(k[1]==="1"?"s2":"s1")+k[2]:k;
+    for(const m in echipa){const are=z=>echipa[m].some(([k,,x])=>k[1]===z&&!INT.test(x)&&!plecate[key(x)]);invers[m]=are("1")&&are("2");n++;if(invers[m])inv++;
+      for(const [k,id,x] of echipa[m]){const i=INT.test(x),k2=alt(m,k,i),p=plecate[key(x)];if(p)put(p.m,"back",p.id,{m:Number(m),k:k2,i});else put(m,k2,id,x)}}
+    for(const [m,id,x,b] of medical){put(m,"cm",id,x);if(b)put(m,"back",id,{...b,k:alt(b.m,b.k,b.i)})}
+    for(const m in all)await save(to,Number(m),all[m]);
+    status((n?"Am copiat programul pentru "+n+" magazine."+(inv?" Schimburile s-au inversat la "+inv+(inv<n?", iar la celelalte au rămas la fel, pentru că nu au fete în ambele schimburi.":"."):" Schimburile au rămas la fel, pentru că niciunul nu are fete în ambele."):"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O fată aflată":lost+" fete aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));
   }catch(e){status("Copierea nu s-a încheiat. Încearcă din nou.",true)}
   busy=false;render();
 };
