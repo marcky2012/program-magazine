@@ -14,7 +14,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const monday=s=>shift(s,-((new Date(s+"T12:00").getDay()+6)%7));
 const ro=s=>s.split("-").reverse().join("."),week=s=>ro(s)+" – "+ro(shift(s,6));
 const tab=uid(),cards={},chains={};
-const RO="Linkul nu este complet sau nu mai este valabil. Deschide aplicația din linkul întreg pe care l-ai primit.";
+const RO="Codul nu mai este valabil. Scrie din nou codul pe care l-ai primit.";
 // La întoarcerea din fișă programul se deschide unde a rămas: aceeași săptămână, același responsabil, același loc în pagină.
 let loc=null;try{const x=JSON.parse(sessionStorage.getItem("program-loc"));if(x&&Date.now()-x.t<18e5)loc=x}catch(e){}
 addEventListener("pagehide",()=>{try{sessionStorage.setItem("program-loc",JSON.stringify({d:date,s:seg,y:scrollY,t:Date.now()}))}catch(e){}});
@@ -457,4 +457,4 @@ window.programSegmente=({trim:t=[],...o})=>{trim=t;const j=JSON.stringify(o);if(
   segButtons()};
 $("date").value=date;$("wk").textContent="Săptămâna "+week(date);
 db=window.programDb;dl=window.programDownloads;$("pdf").hidden=false;
-if(db)load();else status(RO,true);
+if(db)load();else status("Scrie codul tău ca să vezi programul.");

@@ -4,7 +4,7 @@ const Q=new URLSearchParams(location.hash.slice(1));
 let cheie=Q.get("k");
 try{cheie=cheie||localStorage.getItem("program-cheie")}catch(e){}
 
-const MESAJ={link_gresit:"Linkul nu mai este valabil. Deschide programul din linkul primit și apasă din nou pe creion.",alt_magazin:"Acest magazin nu este în lista ta.",date_gresite:"Fișa are date greșite sau texte prea lungi. Verifică data și numele."};
+const MESAJ={link_gresit:"Codul nu mai este valabil. Apasă pe Program și scrie din nou codul primit.",alt_magazin:"Acest magazin nu este în lista ta.",date_gresite:"Fișa are date greșite sau texte prea lungi. Verifică data și numele."};
 async function rpc(fn,body){
   let r,o;
   try{r=await fetch(DB+fn,{method:"POST",headers:{apikey:ANON,"Content-Type":"application/json"},body:JSON.stringify({k:cheie,...body}),signal:AbortSignal.timeout(15000)});o=await r.json()}
