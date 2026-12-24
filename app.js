@@ -402,8 +402,9 @@ $("copy").onclick=async()=>{
         if(!b){if(open(m))lost++}else if(open(b.m)){pune(b.m,b.k,id,x+(b.i?" (intermediară)":""))}});
     }
     // Schimburile se inversează numai la magazinele cu fete în ambele. Intermediara rămâne în schimbul 1 și nu se numără.
-    const invers={},alt=(m,k,i)=>invers[m]&&!i?(k[1]==="1"?"s2":"s1")+k[2]:k;
-    for(const m in echipa){const are=z=>echipa[m].some(([k,,x])=>k[1]===z&&!INT.test(x)&&!plecate[key(x)]);invers[m]=are("1")&&are("2");n++;if(invers[m])inv++;
+    // La fel rămân fetele de la bucătărie de dimineață, dacă la magazin nu e nimeni la bucătărie în schimbul 2.
+    const invers={},sing=(m,k)=>k==="s1b"&&!(echipa[m]||[]).some(e=>e[0]==="s2b"),alt=(m,k,i)=>invers[m]&&!i&&!sing(m,k)?(k[1]==="1"?"s2":"s1")+k[2]:k;
+    for(const m in echipa){const are=z=>echipa[m].some(([k,,x])=>k[1]===z&&!INT.test(x)&&!sing(m,k)&&!plecate[key(x)]);invers[m]=are("1")&&are("2");n++;if(invers[m])inv++;
       for(const [k,id,x] of echipa[m]){const i=INT.test(x),k2=alt(m,k,i),p=plecate[key(x)];if(p)put(p.m,"back",p.id,{m:Number(m),k:k2,i});else put(m,k2,id,x)}}
     for(const [m,id,x,b] of medical){put(m,"cm",id,x);if(b)put(m,"back",id,{...b,k:alt(b.m,b.k,b.i)})}
     for(const m in all)await save(to,Number(m),all[m]);
