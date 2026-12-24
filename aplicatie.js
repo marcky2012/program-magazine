@@ -1,4 +1,4 @@
-// Aplicația de Mac și cea de pe iPhone: instalarea de pe site, bara de jos din aplicație și conectarea la linkul primit.
+// Aplicația de Mac și cea de pe iPhone: instalarea de pe site, bara de jos (la fel pe site și în aplicație) și conectarea la linkul primit.
 {
   const pg=new URLSearchParams(location.hash.slice(1)),inFisa=location.pathname.endsWith("fisa.html"),iphone=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1),inApp=navigator.standalone===true||/ProgramMagazineMac/.test(navigator.userAgent);
   let cheie=pg.get("k");try{cheie=cheie||localStorage.getItem("program-cheie")}catch(e){}
@@ -7,8 +7,8 @@
 
   // iPhone-ul pune pe ecran adresa din bară și ține separat datele aplicației, deci cheia trebuie să fie în adresă.
   if(iphone&&cheie&&!pg.get("k")&&!inFisa)history.replaceState(null,"","#"+new URLSearchParams({k:cheie}));
-  // În aplicație creioanele se deschid în aceeași fereastră.
-  if(inApp)document.addEventListener("click",e=>{const a=e.target.closest?.("a[target=_blank]");if(a&&a.origin===location.origin)a.target="_self"},true);
+  // Creioanele se deschid în aceeași fereastră, pe site ca în aplicație.
+  document.addEventListener("click",e=>{const a=e.target.closest?.("a[target=_blank]");if(a&&a.origin===location.origin)a.target="_self"},true);
 
   document.head.append(nod("style",{textContent:`
 :root{--bara:calc(62px + env(safe-area-inset-bottom))}body.app{padding-bottom:var(--bara)}.app .center{min-height:calc(100vh - var(--bara))}
@@ -16,6 +16,7 @@
 #bara a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:12px;font-weight:600;text-decoration:none;border-top:3px solid transparent}
 #bara a[aria-current]{color:var(--acc,#50535a);border-color:currentColor;font-weight:800}#bara a:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 #bara svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media print{#bara{display:none}body.app{padding-bottom:0}}
 #instal{display:inline-flex;align-items:center;margin:10px 0 0;min-height:44px;padding:0 16px;text-decoration:none;background:#ffd821;color:#3b3d42;border:0;border-radius:10px;font-weight:700}
 #cum ol{padding-left:20px;margin:0 0 14px}#cum li{display:list-item;background:none;border:0;padding:0;margin-bottom:8px}#cum p{margin:0 0 14px;font-size:14px}#cum .act a{display:grid;place-items:center;padding:0 12px;border-radius:8px;text-decoration:none}
 #lipeste{margin:16px 0;padding:16px;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px}#lipeste label{font-weight:700}#lipeste input{display:block;width:100%;margin:8px 0;padding:11px;font-size:16px}#lipeste button{min-height:44px;font-weight:700}`}));
@@ -30,7 +31,7 @@
   // Fișa anunță aici ce fel de evaluare este deschisă.
   window.filaActiva=id=>{for(const a of bara.children)a.dataset.fila===id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")};
   filaActiva(inFisa?pg.get("e"):"program");
-  if(inApp&&cheie){document.body.classList.add("app");document.body.append(bara)}
+  if(cheie){document.body.classList.add("app");document.body.append(bara)}
   // Aplicația pornește prima dată fără link, iar un link poate fi și înlocuit: cel nou se lipește o singură dată.
   window.cereLink=()=>{if(document.getElementById("lipeste"))return;
     const inp=nod("input",{type:"url",placeholder:"https://…#k=…",required:true,autocomplete:"off"}),err=nod("p",{hidden:true,textContent:"Acesta nu este linkul întreg. Copiază-l din nou din mesajul primit."});err.setAttribute("role","alert");
