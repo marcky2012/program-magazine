@@ -22,8 +22,7 @@ function h(tag,p,...kids){
 const svg=(cls,box,inner)=>{const d=document.createElement("div");d.innerHTML=`<svg class="${cls}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;return d.firstChild};
 const ICO={shop:'<path d="M3 9l1-5h16l1 5M3 9v11h18V9M9 21v-8h6v8"/>',om:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',graf:'<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',ok:'<path d="M20 6 9 17l-5-5"/>',next:'<path d="m9 18 6-6-6-6"/>'};
 const ico=n=>svg("ico","0 0 24 24",ICO[n]);
-const leaf='<path d="M0 0c-19 1-30 10-30 28 19 1 30-9 30-28zM0 0c19 1 30 10 30 28-19 1-30-9-30-28z" transform="translate(140 ';
-const logo=()=>svg("logo","0 0 280 280",'<circle cx="140" cy="140" r="140" fill="#ffd821"/><g fill="#50535a"><path d="M140 24c-17 17-17 31 0 47 17-16 17-30 0-47z"/>'+[78,113,148].map(y=>leaf+y+')"/>').join("")+'<path d="M17 206c36-22 74-18 153-15-6 14-32 15-55 17-28 3-34 14-12 14 58 0 80-30 128-35-30 50-62 70-105 70H66C45 243 28 226 17 206z"/></g>');
+const logo=()=>{const i=new Image();i.className="logo";i.alt="Panemar";i.src="logo.png";return i};
 
 const root=document.getElementById("root");let pas=0;
 // Arată un ecran; dacă ecranul are nevoie de date, arată întâi "Se încarcă".
