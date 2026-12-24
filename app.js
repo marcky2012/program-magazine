@@ -208,7 +208,7 @@ function calDraw(){
     const cine=[...(alt[d]||[])];x.title=[eu.has(d)?nume+" este în concediu":"",cine.length?"În concediu: "+cine.join(", "):""].filter(Boolean).join(". ");
     x.setAttribute("aria-label",zi(d)+(x.title?". "+x.title:""));x.setAttribute("aria-pressed",sel.includes(d));x.disabled=!canWrite||k.busy;g.append(x);
   }
-  const leg=el("div","leg");for(const [cl,tx] of [["eu",nume],["alt","altă fată de la magazin"]]){const s=el("span"),i=el("i",cl);s.append(i,tx);leg.append(s)}
+  const leg=el("div","leg");for(const [cl,tx] of [["eu",nume],["alt","încă o persoană din magazin"]]){const s=el("span"),i=el("i",cl);s.append(i,tx);leg.append(s)}
   const out=[el("h4",null,"Programează concediu de odihnă"),cap,g,leg];
   const p=(cl,tx,role)=>{const x=el("p",cl,tx);if(role)x.setAttribute("role",role);out.push(x)};
   if(k.msg)p("bine",k.msg,"status");
