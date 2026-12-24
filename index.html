@@ -128,7 +128,7 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
     })
   };
   const downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
-  window.programDb=key?db:null;window.programRpc=async(fn,body)=>{await rpc(fn,body);await Promise.all([...pokes].map(f=>f()))};window.programDownloads=downloads;
+  window.programDb=key?db:null;window.programRpc=async(fn,body,citire)=>{const o=await rpc(fn,body);if(!citire)await Promise.all([...pokes].map(f=>f()));return o};window.programDownloads=downloads;
 }
 </script>
 <script>
