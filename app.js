@@ -79,6 +79,8 @@ const dates=(w,z)=>[...z].flatMap((x,i)=>x==="1"?[shift(w,i)]:[]);
 // Zile la rând → perioade [prima, ultima].
 const runs=l=>{const o=[];for(const d of [...new Set(l)].sort()){const x=o[o.length-1];if(x&&shift(x[1],1)===d)x[1]=d;else o.push([d,d])}return o};
 const perText=(d,z)=>runs(dates(d,z)).map(([a,b])=>interval(a,b,false)).join(", ");
+// După ultima zi serverul pune fata înapoi în schimb și ține zilele luate în "luat".
+const luat=(m,n)=>{const z=Object.values((data[m]||{}).luat||{}).filter(x=>key(x.n)===key(n)).flatMap(x=>dates(date,x.z));return z.length?"a avut concediu "+runs(z).map(([a,b])=>interval(a,b,false)).join(", "):""};
 const lucr=d=>{const x=new Date(d+"T12:00").getDay();return x>0&&x<6};
 // Numele deschide fereastra fetei (post, mutare, concediu).
 $("list").previousElementSibling.textContent="Apasă pe un nume ca să vezi postul, să muți sau să modifici. Apasă pe ✎ ca să evaluezi magazinul sau fata, iar pe × ca să scoți.";
@@ -93,7 +95,7 @@ function render(){
       const list=names(m,k);if(list.length&&k!=="co"&&k!=="cm")any=true;
       cards[m].lists[k].replaceChildren(...list.map(([id,n])=>{
         const dup=count[key(n)]>1,li=el("li",dup?"dup":""),x=el("button",null,"×"),b=el("button","nm",n),ed=pen("personal","Evaluare personal: "+n,m,{n:n.replace(INT,"").trim(),f:post(m,k,id)}),z=left(n);
-        b.append(el("small",z>0?"":"gata",(k==="co"?(perOf(m,id)?perText(date,perOf(m,id)):"acum "+zile(daysOf(m,id)))+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
+        b.append(el("small",z>0?"":"gata",(k==="co"?(perOf(m,id)?perText(date,perOf(m,id)):"acum "+zile(daysOf(m,id)))+" · ":k!=="cm"&&luat(m,n)?luat(m,n)+" · ":"")+(z<0?"depășit cu "+zile(-z):z===1?"rămâne 1 zi":"rămân "+zile(z))));
         b.disabled=!ready||!canWrite;b.title="Vezi sau modifică";b.onclick=()=>openDlg({d:date,m,k,id,n});li.append(b,ed,x);if(dup)li.title="Acest nume apare de mai multe ori în săptămâna aleasă";
         const away=k==="co"||k==="cm";x.setAttribute("aria-label",(away?"Scoate din concediu: ":"Șterge ")+n);if(away)x.title="Scoate din concediu";x.disabled=!canWrite;
         x.onclick=()=>away?endLeave(m,k,id,n):save(date,m,without(m,k,id)).catch(()=>{});return li;
@@ -415,7 +417,7 @@ function report(d,only){
     if(only>=0&&only!==i)return;
     const body=[[h("Magazin",0,{rowSpan:2,margin:[0,8,0,0]}),h(SHIFT[0],"s1v",{colSpan:2}),{},h(SHIFT[1],"s2v",{colSpan:2}),{},h("Concediu de odihnă","co",{rowSpan:2,margin:[0,8,0,0]}),h("Concediu medical","cm",{rowSpan:2,margin:[0,8,0,0]})],
       [{},...WORK.map(([k,,l])=>h(l,k)),{},{}]];
-    for(const m of shops)body.push([{text:m+(LOC[m]?"\n"+LOC[m]:""),bold:true,alignment:"center",fontSize:11},...SLOTS.map(([k])=>({text:names(m,k).map(([id,x])=>k==="co"?x+" ("+(perOf(m,id)?perText(d,perOf(m,id))+", ":"")+zile(daysOf(m,id))+", rămân "+left(x)+")":x).join("\n")||"–",fillColor:k==="co"||k==="cm"?FILL[k]:null}))]);
+    for(const m of shops)body.push([{text:m+(LOC[m]?"\n"+LOC[m]:""),bold:true,alignment:"center",fontSize:11},...SLOTS.map(([k])=>({text:names(m,k).map(([id,x])=>k==="co"?x+" ("+(perOf(m,id)?perText(d,perOf(m,id))+", ":"")+zile(daysOf(m,id))+", rămân "+left(x)+")":k!=="cm"&&luat(m,x)?x+" ("+luat(m,x)+")":x).join("\n")||"–",fillColor:k==="co"||k==="cm"?FILL[k]:null}))]);
     content.push({text:"Raport personal pe magazine",fontSize:17,bold:true,...(content.length?{pageBreak:"before"}:{})},
       {text:"Săptămâna "+week(d)+"  ·  Segment "+who+", magazinele "+shopList(shops),fontSize:11,margin:[0,2,0,8]},
       {table:{headerRows:2,dontBreakRows:true,widths:[46,"*","*","*","*","*","*"],body},layout:{hLineWidth:()=>.5,vLineWidth:()=>.5,hLineColor:()=>"#9aa2b1",vLineColor:()=>"#9aa2b1",paddingTop:()=>2.5,paddingBottom:()=>2.5}});
