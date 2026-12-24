@@ -154,7 +154,8 @@ function openDlg(c,v){
   for(const o of $("dPlace").options)if(o.value[0]==="c")o.hidden=o.disabled=!!c.tr;
   if(c.tr){$("dT").textContent="Pune fata primită la un magazin";$("dMove").hidden=false;$("dOk").textContent="Pune la magazin"}
   sending();calOpen(c);
-  if(!$("dlg").open)$("dlg").showModal();(edit||c.tr?$("dShop"):$("dName")).focus();
+  // La o fată existentă fereastra pornește pe titlu: pe iPhone, un câmp ales din start își deschide singur lista sau tastatura.
+  if(!$("dlg").open){$("dT").tabIndex=-1;$("dT").autofocus=!!(edit||c.tr);$("dT").style.outline="none";$("dlg").showModal();(edit||c.tr?$("dT"):$("dName")).focus()}
 }
 $("dPlace").onchange=places;$("dX").onclick=()=>$("dlg").close();$("dlg").onclose=()=>{if(!$("dlg").open){ctx=null;cal=null}};
 $("dDel").onclick=async()=>{const c=ctx;if(!c)return;$("dDel").disabled=$("dOk").disabled=true;
