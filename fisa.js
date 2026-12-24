@@ -1,7 +1,7 @@
 // Fișa de evaluare. Se deschide din creioanele programului: #k=cheia&e=magazin|personal&m=magazin&n=nume&f=post.
 const DB="https://monoyxrivnsbmvrcyray.supabase.co/rest/v1/rpc/",ANON="sb_publishable_WmDkw0ws6VYKgNX2D2PEQA_EKR5fZ0a";
 const Q=new URLSearchParams(location.hash.slice(1));
-let cheie=Q.get("k");
+let cheie=Q.get("k");if(cheie?.length>=20)cheie=null;
 try{cheie=cheie||localStorage.getItem("program-cheie")}catch(e){}
 
 const MESAJ={link_gresit:"Codul nu mai este valabil. Apasă pe Program și scrie din nou codul primit.",alt_magazin:"Acest magazin nu este în lista ta.",date_gresite:"Fișa are date greșite sau texte prea lungi. Verifică data și numele."};

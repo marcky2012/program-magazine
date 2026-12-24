@@ -84,10 +84,13 @@ fieldset input{margin:0;accent-color:var(--acc)}#dErr{color:var(--bad);font-size
 </form></dialog>
 </main>
 <script>
-// Leagă pagina de baza de date Supabase. Cheia de acces vine din link (#k=...) și se ține minte pe dispozitiv.
+// Leagă pagina de baza de date Supabase. Codul de acces se scrie la intrare și se ține minte pe dispozitiv.
 {
   const URL_DB="https://monoyxrivnsbmvrcyray.supabase.co",ANON="sb_publishable_WmDkw0ws6VYKgNX2D2PEQA_EKR5fZ0a",EVERY=4000;
   let key=new URLSearchParams(location.hash.slice(1)).get("k");
+  // Cheile lungi din linkurile vechi nu mai sunt valabile: se ignoră, ca să rămână codul ținut minte.
+  if(key?.length>=20){key=null;history.replaceState(null,"",location.pathname)}
+  try{if(localStorage.getItem("program-cheie")?.length>=20)localStorage.removeItem("program-cheie")}catch(e){}
   try{if(key)localStorage.setItem("program-cheie",key);else key=localStorage.getItem("program-cheie")}catch(e){}
   const fail=(code,message)=>Object.assign(new Error(message),{code});
   async function rpc(fn,body){

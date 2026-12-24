@@ -1,7 +1,7 @@
 // Aplicația de Mac și cea de pe iPhone: instalarea de pe site, bara de jos (la fel pe site și în aplicație) și intrarea cu cod.
 {
   const pg=new URLSearchParams(location.hash.slice(1)),inFisa=location.pathname.endsWith("fisa.html"),iphone=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1),inApp=navigator.standalone===true||/ProgramMagazineMac/.test(navigator.userAgent);
-  let cheie=pg.get("k");try{cheie=cheie||localStorage.getItem("program-cheie")}catch(e){}
+  let cheie=pg.get("k");if(cheie?.length>=20)cheie=null;try{cheie=cheie||localStorage.getItem("program-cheie")}catch(e){}
   const nod=(t,p,...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
   const semn=d=>{const s=document.createElement("span");s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+"</svg>";return s.firstChild};
 
@@ -36,15 +36,15 @@ body.intrare{display:grid;min-height:100vh;min-height:100dvh;place-items:center}
   window.filaActiva=id=>{for(const a of bara.children)a.dataset.fila===id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")};
   filaActiva(inFisa?pg.get("e"):"program");
   if(cheie){document.body.classList.add("app");document.body.append(bara)}
-  // Intrarea se face cu un cod de 8 semne. Linkurile vechi merg în continuare, iar unul lipit aici este recunoscut.
+  // Intrarea se face cu un cod de 8 semne. Linkurile vechi nu mai sunt valabile.
   const iesi=()=>{try{localStorage.removeItem("program-cheie");sessionStorage.removeItem("program-loc")}catch(e){}history.replaceState(null,"",location.pathname);location.reload()};
   window.cereLink=()=>{if(document.getElementById("intrare"))return;
     const inp=nod("input",{id:"cod",type:"text",placeholder:"XXXX-XXXX",required:true,autocomplete:"off",autocapitalize:"characters",spellcheck:false}),err=nod("p",{hidden:true}),ok=nod("button",{type:"submit",textContent:"Intră"});err.setAttribute("role","alert");
     const f=nod("form",{id:"intrare"},nod("img",{src:"logo.png",alt:"Panemar"}),nod("h1",{},"Program personal"),nod("label",{htmlFor:"cod"},"Scrie codul tău"),inp,err,ok);f.noValidate=true;
     const rau=t=>{err.textContent=t;err.hidden=false;ok.disabled=false;ok.textContent="Intră";inp.focus()};
     inp.oninput=()=>{err.hidden=true};
-    f.onsubmit=async e=>{e.preventDefault();const k=/[#&]k=([\w-]{20,})/.exec(inp.value)?.[1]||inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-      if(k.length<8)return rau("Codul are 8 litere și cifre. Verifică-l și încearcă din nou.");
+    f.onsubmit=async e=>{e.preventDefault();const k=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+      if(k.length!==8)return rau("Codul are 8 litere și cifre. Verifică-l și încearcă din nou.");
       ok.disabled=true;ok.textContent="Se verifică…";
       try{await window.programRpc("program_citeste",{k,s:"2026-12-21"},true)}catch(x){return rau(x.code==="link_gresit"?"Codul nu este bun. Verifică-l și încearcă din nou.":"Nu s-a putut verifica. Uită-te la internet și încearcă din nou.")}
       try{localStorage.setItem("program-cheie",k)}catch(x){}
