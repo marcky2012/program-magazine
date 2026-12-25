@@ -26,8 +26,8 @@ const pen=(what,label,m,extra)=>{const a=el("a","ed","✎"),k=new URLSearchParam
 const names=(m,k)=>Object.entries((data[m]||{})[k]||{}).filter(e=>typeof e[1]==="string"&&e[1]).sort((a,b)=>a[0]<b[0]?-1:1);
 
 for(let m=1;m<=51;m++){
-  const c=el("article","shop"),title=el("h3"),head=el("div","head");head.append(title,pen("magazin","Evaluare magazinul "+m,m));c.append(head);const lists={},add=el("button","add","+ Adaugă fată");
-  add.disabled=true;add.setAttribute("aria-label","Adaugă fată la magazinul "+m);add.onclick=()=>openDlg({d:date,m,place:"0"});c.append(add);
+  const c=el("article","shop"),title=el("h3"),head=el("div","head");head.append(title,pen("magazin","Evaluare magazinul "+m,m));c.append(head);const lists={},add=el("button","add","+ Adaugă persoană");
+  add.disabled=true;add.setAttribute("aria-label","Adaugă persoană la magazinul "+m);add.onclick=()=>openDlg({d:date,m,place:"0"});c.append(add);
   [0,1,2].forEach(s=>{
     const box=el("div",s<2?"shift "+(s?"b":"a"):""),cols=el("div",s<2?"cols":"leave");
     if(s<2)box.append(el("b",null,SHIFT[s]));box.append(cols);
@@ -83,7 +83,7 @@ const perText=(d,z)=>runs(dates(d,z)).map(([a,b])=>interval(a,b,false)).join(", 
 const luat=(m,n)=>{const z=Object.values((data[m]||{}).luat||{}).filter(x=>key(x.n)===key(n)).flatMap(x=>dates(date,x.z));return z.length?"a avut concediu "+runs(z).map(([a,b])=>interval(a,b,false)).join(", "):""};
 const lucr=d=>{const x=new Date(d+"T12:00").getDay();return x>0&&x<6};
 // Numele deschide fereastra fetei (post, mutare, concediu).
-$("list").previousElementSibling.textContent="Apasă pe un nume ca să vezi postul, să muți sau să modifici. Apasă pe ✎ ca să evaluezi magazinul sau fata, iar pe × ca să scoți.";
+$("list").previousElementSibling.textContent="Apasă pe un nume ca să vezi postul, să muți sau să modifici. Apasă pe ✎ ca să evaluezi magazinul sau persoana, iar pe × ca să scoți.";
 document.head.append(el("style",null,".ed{display:grid;place-items:center;min-height:28px;color:inherit;text-decoration:none;border-radius:8px}.ed:hover{background:var(--line)}.ed:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.shop .head h3{margin:0}.head .ed{width:44px;min-height:36px;font-size:18px;border:1px solid var(--line)}.shop li{display:grid;grid-template-columns:1fr 32px;gap:0;align-items:center}.shop li .nm{grid-row:1/3}.shop li button:not(.nm){min-height:28px;padding:0}.shop li .nm{padding:2px 0}"));
 function render(){
   const count={};
@@ -132,7 +132,7 @@ let ctx=null,sure=false;
 // Câte zile îi rămân după ce se salvează fereastra, fără să numere de două ori concediul modificat.
 function daysInfo(){
   const own0=ctx&&ctx.id&&ctx.k==="co"&&perOf(ctx.m,ctx.id),on=$("dPlace").value==="co"&&!own0,n=$("dName").value.trim();$("dCo").hidden=!on;if(!on)return;
-  if(!n){$("dLeft").textContent="Fiecare fată are "+ZILE+" de zile pe an.";return}
+  if(!n){$("dLeft").textContent="Fiecare persoană are "+ZILE+" de zile pe an.";return}
   const c=ctx,own=c&&c.id&&c.k==="co"&&key(c.n)===key(n)?daysOf(c.m,c.id):0,z=left(n)+own-Number($("dDays").value);
   $("dLeft").textContent=z<0?"Atenție: depășește cele "+ZILE+" de zile cu "+zile(-z)+".":"După acest concediu îi rămân "+zile(z)+" din "+ZILE+".";
   $("dLeft").style.color=z<0?"var(--bad)":"";
@@ -147,12 +147,12 @@ function openDlg(c,v){
   ctx=c;sure=false;const edit=!!c.id;
   v=v||{name:edit?c.n.replace(INT,""):"",shop:c.m,place:!edit?c.place:c.ret?"0":c.k==="co"||c.k==="cm"?c.k:c.k[1]==="1"?"0":"1",role:!edit?"v":INT.test(c.n)?(c.k==="s1b"?"ib":"iv"):c.k.endsWith("b")?"b":"v"};
   $("dName").value=v.name;$("dShop").value=v.shop;$("dPlace").value=v.place;$("dDays").value=edit&&c.k==="co"?daysOf(c.m,c.id):5;setRole(v.role);places();dErr();
-  $("dT").textContent=c.ret?"Unde revine "+c.n+"?":edit?"Mută sau modifică":"Adaugă fată la magazinul "+c.m;
+  $("dT").textContent=c.ret?"Unde revine "+c.n+"?":edit?"Mută sau modifică":"Adaugă persoană la magazinul "+c.m;
   $("dMove").hidden=!edit;$("dOk").textContent=edit?"Salvează":"Adaugă";$("dOk").disabled=$("dDel").disabled=false;$("dDel").hidden=!(edit&&(c.k==="co"||c.k==="cm"));
   // La alt responsabil se poate trimite numai o fată care e în schimb, nu una în concediu.
   $("dSend").hidden=$("dSend").disabled=!edit||c.k==="co"||c.k==="cm"||!others.length;$("dName").readOnly=!!c.tr;
   for(const o of $("dPlace").options)if(o.value[0]==="c")o.hidden=o.disabled=!!c.tr;
-  if(c.tr){$("dT").textContent="Pune fata primită la un magazin";$("dMove").hidden=false;$("dOk").textContent="Pune la magazin"}
+  if(c.tr){$("dT").textContent="Pune persoana primită la un magazin";$("dMove").hidden=false;$("dOk").textContent="Pune la magazin"}
   sending();calOpen(c);
   // La o fată existentă fereastra pornește pe titlu: pe iPhone, un câmp ales din start își deschide singur lista sau tastatura.
   if(!$("dlg").open){$("dT").tabIndex=-1;$("dT").autofocus=!!(edit||c.tr);$("dT").style.outline="none";$("dlg").showModal();(edit||c.tr?$("dT"):$("dName")).focus()}
@@ -261,7 +261,7 @@ function drawTrim(){
     back.disabled=!canWrite;back.onclick=async()=>{back.disabled=true;try{await call("program_primeste",{id:t.id},t.n+(t.la===me?" s-a întors la "+t.nde+".":" e din nou la magazinul "+t.m+"."))}catch(e){back.disabled=false;status(e.text,true)}};
     li.append(back);return li};
   const part=(title,l)=>{if(!l.length)return [];const u=el("ul");u.append(...l.map(row));return [el("h2",null,title+" ("+l.length+")"),u]};
-  trimBox.replaceChildren(...(admin?part("Fete trimise, în așteptare",trim):[...part("Fete primite, de pus la un magazin",trim.filter(t=>t.la===me)),...part("Fete trimise, în așteptare",trim.filter(t=>t.de===me))]));
+  trimBox.replaceChildren(...(admin?part("Persoane trimise, în așteptare",trim):[...part("Persoane primite, de pus la un magazin",trim.filter(t=>t.la===me)),...part("Persoane trimise, în așteptare",trim.filter(t=>t.de===me))]));
   trimBox.hidden=!trim.length;
 }
 $("dF").onsubmit=async e=>{
@@ -409,7 +409,7 @@ $("copy").onclick=async()=>{
       for(const [k,id,x] of echipa[m]){const i=INT.test(x),k2=alt(m,k,i),p=plecate[key(x)];if(p)put(p.m,"back",p.id,{m:Number(m),k:k2,i});else put(m,k2,id,x)}}
     for(const [m,id,x,b] of medical){put(m,"cm",id,x);if(b)put(m,"back",id,{...b,k:alt(b.m,b.k,b.i)})}
     for(const m in all)await save(to,Number(m),all[m]);
-    status((n?"Am copiat programul pentru "+n+" magazine."+(inv?" Schimburile s-au inversat la "+inv+(inv<n?", iar la celelalte au rămas la fel, pentru că nu au fete în ambele schimburi.":"."):" Schimburile au rămas la fel, pentru că niciunul nu are fete în ambele."):"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O fată aflată":lost+" fete aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));
+    status((n?"Am copiat programul pentru "+n+" magazine."+(inv?" Schimburile s-au inversat la "+inv+(inv<n?", iar la celelalte au rămas la fel, pentru că nu au persoane în ambele schimburi.":"."):" Schimburile au rămas la fel, pentru că niciunul nu are persoane în ambele."):"Nu era nimic de copiat din săptămâna precedentă.")+(lost?" "+(lost===1?"O persoană aflată":lost+" persoane aflate")+" în concediu fără schimb nu "+(lost===1?"a fost copiată":"au fost copiate")+".":""));
   }catch(e){status("Copierea nu s-a încheiat. Încearcă din nou.",true)}
   busy=false;render();
 };
